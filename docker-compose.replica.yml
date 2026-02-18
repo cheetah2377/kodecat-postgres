@@ -1,0 +1,230 @@
+# =============================================================================
+# PostgreSQL 17 - Read Replica (Streaming Replication)
+# =============================================================================
+# Deploy on a separate server for read-heavy workloads.
+#
+# Required environment:
+#   PRIMARY_HOST         - Primary server IP or hostname
+#   POSTGRES_PASSWORD    - Local superuser password
+#   REPLICATION_PASSWORD - Replication user password (from primary)
+#
+# Optional:
+#   PRIMARY_PORT (5432)
+#   REPLICATION_USER (replicator)
+#   REPLICATION_SLOT (none)
+#   REPLICA_RESET (false)  - Set true to force re-sync from primary
+# =============================================================================
+
+networks:
+  dokploy-network:
+    external: true
+
+volumes:
+  replica-data:
+
+services:
+  postgres-replica:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB:-postgres}
+      PGDATA: /var/lib/postgresql/data/pgdata
+      TZ: Asia/Jakarta
+      PGHOST: localhost
+      PGPORT: "5432"
+      PGUSER: ${POSTGRES_USER:-postgres}
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      # Replication
+      PRIMARY_HOST: ${PRIMARY_HOST}
+      PRIMARY_PORT: ${PRIMARY_PORT:-5432}
+      REPLICATION_USER: ${REPLICATION_USER:-replicator}
+      REPLICATION_PASSWORD: ${REPLICATION_PASSWORD}
+      REPLICATION_SLOT: ${REPLICATION_SLOT:-}
+      REPLICA_RESET: ${REPLICA_RESET:-false}
+      # PgBouncer
+      PGBOUNCER_HOST: pgbouncer-replica
+      PGBOUNCER_PORT: "6432"
+      PGBOUNCER_PASSWORD: ${PGBOUNCER_PASSWORD:-}
+    ports:
+      - "${REPLICA_PORT:-5433}:5432"
+    volumes:
+      - replica-data:/var/lib/postgresql/data
+    networks:
+      - dokploy-network
+    entrypoint:
+      - bash
+      - -c
+      - |
+        set -e
+        PGDATA="/var/lib/postgresql/data/pgdata"
+
+        # Force re-sync if requested
+        if [ "$${REPLICA_RESET}" = "true" ] && [ -d "$$PGDATA" ]; then
+            echo "REPLICA_RESET=true: Removing existing data directory..."
+            rm -rf "$$PGDATA"
+        fi
+
+        # Initialize replica from primary if data directory is empty
+        if [ ! -s "$$PGDATA/PG_VERSION" ]; then
+            echo "Data directory empty. Starting base backup from primary..."
+            mkdir -p "$$PGDATA"
+            chown postgres:postgres "$$PGDATA"
+            chmod 700 "$$PGDATA"
+
+            SLOT_FLAG=""
+            if [ -n "$${REPLICATION_SLOT}" ]; then
+                SLOT_FLAG="--slot=$${REPLICATION_SLOT}"
+            fi
+
+            PGPASSWORD="$${REPLICATION_PASSWORD}" pg_basebackup \
+                -h "$${PRIMARY_HOST}" \
+                -p "$${PRIMARY_PORT}" \
+                -U "$${REPLICATION_USER}" \
+                -D "$$PGDATA" \
+                --wal-method=stream \
+                --checkpoint=fast \
+                --progress \
+                --verbose \
+                $$SLOT_FLAG
+
+            # Create standby signal
+            touch "$$PGDATA/standby.signal"
+
+            # Configure replication connection
+            cat >> "$$PGDATA/postgresql.auto.conf" <<EOF
+
+        # Replication configuration (added by replica entrypoint)
+        primary_conninfo = 'host=$${PRIMARY_HOST} port=$${PRIMARY_PORT} user=$${REPLICATION_USER} password=$${REPLICATION_PASSWORD} application_name=replica'
+        primary_slot_name = '$${REPLICATION_SLOT}'
+        hot_standby = on
+        hot_standby_feedback = on
+        EOF
+
+            echo "Base backup complete. Starting as standby..."
+        fi
+
+        # Start PostgreSQL normally
+        exec docker-entrypoint.sh postgres \
+            -c "listen_addresses=*" \
+            -c "timezone=Asia/Jakarta" \
+            -c "log_timezone=Asia/Jakarta" \
+            -c "max_connections=$${POSTGRES_MAX_CONNECTIONS:-400}" \
+            -c "shared_buffers=$${POSTGRES_SHARED_BUFFERS:-4GB}" \
+            -c "effective_cache_size=$${POSTGRES_CACHE_SIZE:-12GB}" \
+            -c "work_mem=$${POSTGRES_WORK_MEM:-32MB}" \
+            -c "maintenance_work_mem=$${POSTGRES_MAINTENANCE_WORK_MEM:-1GB}" \
+            -c "huge_pages=try" \
+            -c "checkpoint_completion_target=0.9" \
+            -c "wal_buffers=64MB" \
+            -c "random_page_cost=1.1" \
+            -c "effective_io_concurrency=200" \
+            -c "shared_preload_libraries=pg_stat_statements" \
+            -c "pg_stat_statements.track=all" \
+            -c "log_line_prefix=%t [%p]: user=%u,db=%d,app=%a,client=%h" \
+            -c "log_min_duration_statement=1000" \
+            -c "log_connections=on" \
+            -c "log_disconnections=on" \
+            -c "password_encryption=scram-sha-256"
+    stop_grace_period: 60s
+    shm_size: 2gb
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} && psql -U ${POSTGRES_USER:-postgres} -c 'SELECT pg_is_in_recovery()' -t | grep -q t"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 120s
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: 100m
+        max-file: "3"
+    deploy:
+      resources:
+        limits:
+          cpus: '${CPU_LIMIT:-4}'
+          memory: ${MEMORY_LIMIT:-16G}
+        reservations:
+          cpus: '1'
+          memory: 4G
+
+  postgres-exporter-replica:
+    image: prometheuscommunity/postgres-exporter:v0.19.0
+    restart: unless-stopped
+    environment:
+      DATA_SOURCE_NAME: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD}@postgres-replica:5432/${POSTGRES_DB:-postgres}?sslmode=disable
+    ports:
+      - "${REPLICA_EXPORTER_PORT:-9188}:9187"
+    networks:
+      - dokploy-network
+    depends_on:
+      postgres-replica:
+        condition: service_healthy
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: 50m
+        max-file: "3"
+    deploy:
+      resources:
+        limits:
+          cpus: '0.25'
+          memory: 128M
+
+  pgbouncer-replica:
+    image: edoburu/pgbouncer:v1.25.1-p0
+    restart: unless-stopped
+    environment:
+      DB_HOST: postgres-replica
+      DB_PORT: "5432"
+      DB_USER: pgbouncer
+      DB_PASSWORD: ${PGBOUNCER_PASSWORD}
+      DB_NAME: "*"
+      AUTH_TYPE: scram-sha-256
+      AUTH_USER: pgbouncer
+      AUTH_QUERY: SELECT usename, passwd FROM pgbouncer.get_auth($1)
+      ADMIN_USERS: postgres,pgbouncer
+      POOL_MODE: transaction
+      DEFAULT_POOL_SIZE: ${PGBOUNCER_POOL_SIZE:-50}
+      MAX_CLIENT_CONN: ${PGBOUNCER_MAX_CLIENT_CONN:-500}
+      MIN_POOL_SIZE: "5"
+      RESERVE_POOL_SIZE: "5"
+      RESERVE_POOL_TIMEOUT: "3"
+      IGNORE_STARTUP_PARAMETERS: extra_float_digits
+      SERVER_RESET_QUERY: DISCARD ALL
+      SERVER_IDLE_TIMEOUT: "600"
+      SERVER_LIFETIME: "3600"
+      QUERY_TIMEOUT: "300"
+      LISTEN_PORT: "6432"
+    ports:
+      - "${PGBOUNCER_REPLICA_PORT:-6433}:6432"
+    networks:
+      - dokploy-network
+    depends_on:
+      postgres-replica:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "nc -z -w 2 127.0.0.1 6432"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: 50m
+        max-file: "3"
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 256M
