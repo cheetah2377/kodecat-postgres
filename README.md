@@ -207,8 +207,10 @@ psql -h <server-ip> -p 6432 -U app -d mydb
 - **Least privilege**: App user has LOGIN only (no CREATEDB)
 - **Backup encryption**: PITR backups encrypted at rest (AES-256-CBC)
 - **Credential handling**: S3 credentials not exposed in process list
+- **SSL/TLS**: Enabled by default with auto-generated self-signed certificates
 - **Shell hardening**: All scripts use `set -eu`, SQL injection prevention via `sql_escape`/`sql_ident`
 - **Container security**: `no-new-privileges:true` on all services
+- **Image pinning**: Dockerfile base image pinned by SHA256 digest
 
 ## Backups
 
@@ -244,6 +246,32 @@ docker exec $CONTAINER /scripts/s3.sh restore-latest mydb
 # Restore specific backup
 docker exec $CONTAINER /scripts/s3.sh restore mydb mydb/2026-02-10T13:52:31.sql.gz
 ```
+
+### Automated Backup Scheduling
+
+Set `BACKUP_ENABLED=true` to enable automated backups. The scheduler runs inside the container and handles both S3 snapshots and PITR maintenance.
+
+```bash
+# Start the scheduler (or set BACKUP_ENABLED=true in env for auto-start)
+docker exec $CONTAINER /scripts/cron-backup.sh start
+
+# Check scheduler status
+docker exec $CONTAINER /scripts/cron-backup.sh status
+
+# Run all backups immediately
+docker exec $CONTAINER /scripts/cron-backup.sh run-now
+
+# View backup log
+docker exec $CONTAINER /scripts/cron-backup.sh log
+```
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `BACKUP_ENABLED` | false | Enable automated backups |
+| `BACKUP_SCHEDULE_HOURS` | 24 | Hours between S3 backups |
+| `BACKUP_DATABASES` | (all) | Space-separated list of databases |
+| `PITR_BACKUP_SCHEDULE_HOURS` | 24 | Hours between PITR differential backups |
+| `PITR_FULL_SCHEDULE_DAYS` | 7 | Days between PITR full backups |
 
 ## PITR (Point-in-Time Recovery)
 
@@ -369,6 +397,7 @@ docker exec $CONTAINER /scripts/dashboard.sh
 | **s3.sh** | S3 backup/restore via rclone (backup, restore, restore-latest) |
 | **pitr.sh** | PITR via pgBackRest (backup, restore, wal-status) |
 | **init.sh** | Manual init script runner (re-run initdb scripts) |
+| **cron-backup.sh** | Automated backup scheduler (S3 + PITR) |
 
 ### Quick Examples
 

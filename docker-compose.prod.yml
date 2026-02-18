@@ -72,6 +72,8 @@ services:
       POSTGRES_DB: ${POSTGRES_DB:-postgres}
       PGDATA: /var/lib/postgresql/data/pgdata
       TZ: Asia/Jakarta
+      # SSL (on by default, generates self-signed cert if none exists)
+      POSTGRES_SSL: ${POSTGRES_SSL:-on}
       # Dokploy backup compatibility (used by pg_dump)
       # Scripts run as postgres user via unix socket (no password needed)
       PGHOST: localhost
@@ -97,6 +99,12 @@ services:
       PITR_PROCESS_MAX: ${PITR_PROCESS_MAX:-2}
       PITR_CIPHER_TYPE: ${PITR_CIPHER_TYPE:-aes-256-cbc}
       PITR_CIPHER_PASS: ${PITR_CIPHER_PASS:-}
+      # Automated backup scheduling (disabled by default)
+      BACKUP_ENABLED: ${BACKUP_ENABLED:-false}
+      BACKUP_SCHEDULE_HOURS: ${BACKUP_SCHEDULE_HOURS:-24}
+      BACKUP_DATABASES: ${BACKUP_DATABASES:-}
+      PITR_BACKUP_SCHEDULE_HOURS: ${PITR_BACKUP_SCHEDULE_HOURS:-24}
+      PITR_FULL_SCHEDULE_DAYS: ${PITR_FULL_SCHEDULE_DAYS:-7}
     ports:
       - "${POSTGRES_PORT:-5432}:5432"
     volumes:
@@ -206,6 +214,13 @@ services:
       - "archive_command=/scripts/_pitr_archive.sh %p %f"
       - -c
       - archive_timeout=300
+      # SSL/TLS (enabled by default with auto-generated self-signed cert)
+      - -c
+      - ssl=${POSTGRES_SSL:-on}
+      - -c
+      - "ssl_cert_file=/var/lib/postgresql/data/pgdata/server.crt"
+      - -c
+      - "ssl_key_file=/var/lib/postgresql/data/pgdata/server.key"
       # Password auth
       - -c
       - password_encryption=scram-sha-256
@@ -237,7 +252,7 @@ services:
     image: prometheuscommunity/postgres-exporter:v0.19.0
     restart: unless-stopped
     environment:
-      DATA_SOURCE_NAME: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-postgres}?sslmode=disable
+      DATA_SOURCE_NAME: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-postgres}?sslmode=prefer
     ports:
       - "${POSTGRES_EXPORTER_PORT:-9187}:9187"
     networks:
