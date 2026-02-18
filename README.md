@@ -132,6 +132,8 @@ Database uses named volume `postgres-data` which supports **Dokploy Volume Backu
 | `PITR_RETENTION_FULL` | 2 | Number of full backups to retain |
 | `PITR_RETENTION_DIFF` | 14 | Number of differential backups to retain |
 | `PITR_PROCESS_MAX` | 2 | Parallel backup/restore threads |
+| `PITR_CIPHER_TYPE` | aes-256-cbc | Encryption type (or `none` to disable) |
+| `PITR_CIPHER_PASS` | (required) | Encryption passphrase for backups |
 
 ### Ports (optional)
 
@@ -196,10 +198,17 @@ psql -h <server-ip> -p 6432 -U app -d mydb
 
 ## Security
 
-- Firewall: Restrict ports 5432, 6432, 9187 to trusted IPs only
-- Passwords: Use strong passwords, configure via Dokploy environment
-- Network: Services communicate via internal dokploy-network
-- Authentication: SCRAM-SHA-256 (default in PostgreSQL 17)
+- **Authentication**: SCRAM-SHA-256 everywhere (PostgreSQL 17 default)
+- **Replication**: Restricted to RFC1918 private networks (10.0/8, 172.16/12, 192.168/16)
+- **Firewall**: Restrict ports 5432, 6432, 9187 to trusted IPs only
+- **Passwords**: Strong generated passwords, configured via Dokploy environment
+- **Network**: Services communicate via internal dokploy-network
+- **Logging**: `log_statement=ddl` to avoid logging password hashes
+- **Least privilege**: App user has LOGIN only (no CREATEDB)
+- **Backup encryption**: PITR backups encrypted at rest (AES-256-CBC)
+- **Credential handling**: S3 credentials not exposed in process list
+- **Shell hardening**: All scripts use `set -eu`, SQL injection prevention via `sql_escape`/`sql_ident`
+- **Container security**: `no-new-privileges:true` on all services
 
 ## Backups
 

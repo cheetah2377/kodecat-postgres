@@ -1,7 +1,7 @@
 #!/bin/sh
 # PostgreSQL Extension Management
 # Usage: /scripts/extensions.sh [list|install|install-all] [database]
-set -e
+set -eu
 . /scripts/_lib.sh
 
 CMD="${1:-list}"

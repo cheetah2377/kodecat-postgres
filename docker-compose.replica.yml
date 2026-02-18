@@ -37,7 +37,6 @@ services:
       PGHOST: localhost
       PGPORT: "5432"
       PGUSER: ${POSTGRES_USER:-postgres}
-      PGPASSWORD: ${POSTGRES_PASSWORD}
       # Replication
       PRIMARY_HOST: ${PRIMARY_HOST}
       PRIMARY_PORT: ${PRIMARY_PORT:-5432}
@@ -142,8 +141,8 @@ services:
     logging:
       driver: json-file
       options:
-        max-size: 100m
-        max-file: "3"
+        max-size: 200m
+        max-file: "5"
     deploy:
       resources:
         limits:
@@ -211,7 +210,7 @@ services:
       postgres-replica:
         condition: service_healthy
     healthcheck:
-      test: ["CMD-SHELL", "nc -z -w 2 127.0.0.1 6432"]
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -p 6432 || nc -z -w 2 127.0.0.1 6432"]
       interval: 30s
       timeout: 10s
       retries: 3

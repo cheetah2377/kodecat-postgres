@@ -73,10 +73,10 @@ services:
       PGDATA: /var/lib/postgresql/data/pgdata
       TZ: Asia/Jakarta
       # Dokploy backup compatibility (used by pg_dump)
+      # Scripts run as postgres user via unix socket (no password needed)
       PGHOST: localhost
       PGPORT: "5432"
       PGUSER: ${POSTGRES_USER:-postgres}
-      PGPASSWORD: ${POSTGRES_PASSWORD}
       # For scripts to access PgBouncer
       PGBOUNCER_HOST: pgbouncer
       PGBOUNCER_PORT: "6432"
@@ -95,6 +95,8 @@ services:
       PITR_RETENTION_FULL: ${PITR_RETENTION_FULL:-2}
       PITR_RETENTION_DIFF: ${PITR_RETENTION_DIFF:-14}
       PITR_PROCESS_MAX: ${PITR_PROCESS_MAX:-2}
+      PITR_CIPHER_TYPE: ${PITR_CIPHER_TYPE:-aes-256-cbc}
+      PITR_CIPHER_PASS: ${PITR_CIPHER_PASS:-}
     ports:
       - "${POSTGRES_PORT:-5432}:5432"
     volumes:
@@ -141,7 +143,7 @@ services:
       - -c
       - "log_line_prefix=%t [%p]: user=%u,db=%d,app=%a,client=%h"
       - -c
-      - log_statement=mod
+      - log_statement=ddl
       - -c
       - "log_min_duration_statement=1000"
       - -c
@@ -220,8 +222,8 @@ services:
     logging:
       driver: json-file
       options:
-        max-size: 100m
-        max-file: "3"
+        max-size: 200m
+        max-file: "5"
     deploy:
       resources:
         limits:
@@ -301,7 +303,7 @@ services:
       postgres:
         condition: service_healthy
     healthcheck:
-      test: ["CMD-SHELL", "nc -z -w 2 127.0.0.1 6432"]
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -p 6432 || nc -z -w 2 127.0.0.1 6432"]
       interval: 30s
       timeout: 10s
       retries: 3

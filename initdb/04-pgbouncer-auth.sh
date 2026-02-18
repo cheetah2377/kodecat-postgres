@@ -5,7 +5,7 @@
 # Creates auth function for PgBouncer to authenticate any PostgreSQL user.
 # Reads PGBOUNCER_PASSWORD from environment (fallback: changeme_pgbouncer).
 # =============================================================================
-set -e
+set -eu
 
 . /scripts/_lib.sh
 

@@ -3,7 +3,7 @@
 # Usage: /scripts/cdc.sh [status|setup|tables|replica-identity]
 #
 # Prepares PostgreSQL for Debezium CDC sync
-set -e
+set -eu
 . /scripts/_lib.sh
 
 CMD="${1:-status}"

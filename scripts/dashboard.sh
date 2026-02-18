@@ -1,7 +1,7 @@
 #!/bin/sh
 # PostgreSQL Dashboard - Quick Overview
 # Usage: /scripts/dashboard.sh [--watch]
-set -e
+set -eu
 . /scripts/_lib.sh
 
 WATCH=false

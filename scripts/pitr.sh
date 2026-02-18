@@ -18,7 +18,7 @@
 #   wal-status   Show WAL archiving status and lag
 #   help         Show this help
 # =============================================================================
-set -e
+set -eu
 . /scripts/_lib.sh
 
 CMD="${1:-help}"
@@ -35,6 +35,9 @@ PG_DATA="${PGDATA:-/var/lib/postgresql/data/pgdata}"
 # Generate pgBackRest config from environment variables
 # ---------------------------------------------------------------------------
 generate_config() {
+    CIPHER_TYPE="${PITR_CIPHER_TYPE:-aes-256-cbc}"
+    CIPHER_PASS="${PITR_CIPHER_PASS:-}"
+
     cat > "$PGBR_CONF" <<EOF
 [${STANZA}]
 pg1-path=${PG_DATA}
@@ -50,13 +53,26 @@ repo1-s3-uri-style=path
 repo1-path=/pitr
 repo1-retention-full=${PITR_RETENTION_FULL:-2}
 repo1-retention-diff=${PITR_RETENTION_DIFF:-14}
-repo1-cipher-type=none
+repo1-cipher-type=${CIPHER_TYPE}
 process-max=${PITR_PROCESS_MAX:-2}
 compress-type=zst
 compress-level=3
 log-level-console=info
 log-level-file=info
 EOF
+
+    # Add cipher passphrase if encryption is enabled
+    if [ "$CIPHER_TYPE" != "none" ]; then
+        if [ -z "$CIPHER_PASS" ]; then
+            echo "ERROR: PITR_CIPHER_PASS is required when encryption is enabled (PITR_CIPHER_TYPE=$CIPHER_TYPE)."
+            echo "Set PITR_CIPHER_PASS in your environment, or set PITR_CIPHER_TYPE=none to disable encryption."
+            exit 1
+        fi
+        echo "repo1-cipher-pass=${CIPHER_PASS}" >> "$PGBR_CONF"
+    fi
+
+    # Secure the config file (contains credentials)
+    chmod 600 "$PGBR_CONF"
 }
 
 # ---------------------------------------------------------------------------
@@ -116,6 +132,7 @@ status)
     echo "  Retention (full): ${PITR_RETENTION_FULL:-2}"
     echo "  Retention (diff):  ${PITR_RETENTION_DIFF:-14}"
     echo "  Parallelism:      ${PITR_PROCESS_MAX:-2}"
+    echo "  Encryption:       ${PITR_CIPHER_TYPE:-aes-256-cbc}"
     echo ""
 
     # Archive mode from PostgreSQL
@@ -242,6 +259,19 @@ restore)
         exit 1
     fi
 
+    # Validate timestamp format before stopping PostgreSQL
+    if [ "$TARGET_TIME" != "latest" ]; then
+        case "$TARGET_TIME" in
+            [0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]\ [0-9][0-9]:[0-9][0-9]:[0-9][0-9])
+                ;;
+            *)
+                echo "ERROR: Invalid timestamp format '$TARGET_TIME'."
+                echo "Expected: 'YYYY-MM-DD HH:MM:SS' or 'latest'"
+                exit 1
+                ;;
+        esac
+    fi
+
     if [ "$CONFIRM" != "yes" ]; then
         printf "Restore to '%s'? This will DESTROY current data! (yes/no): " "$TARGET_TIME"
         read -r ANSWER
@@ -254,6 +284,9 @@ restore)
     echo ""
     echo "Stopping PostgreSQL..."
     pg_ctl stop -D "$PG_DATA" -m fast || true
+
+    RECOVERY_LOG="${PG_DATA}/log/pitr_recovery.log"
+    mkdir -p "${PG_DATA}/log"
 
     echo "Restoring from backup..."
     if [ "$TARGET_TIME" = "latest" ]; then
@@ -275,12 +308,28 @@ EOF
 
     echo ""
     echo "Restore completed. Starting PostgreSQL..."
-    pg_ctl start -D "$PG_DATA" -l /dev/null &
+    pg_ctl start -D "$PG_DATA" -l "$RECOVERY_LOG"
+
+    # Wait for PostgreSQL to accept connections (up to 120s)
+    echo "Waiting for PostgreSQL to finish recovery..."
+    WAITED=0
+    while [ $WAITED -lt 120 ]; do
+        if pg_isready -U "$POSTGRES_USER" -q 2>/dev/null; then
+            echo "PostgreSQL is ready."
+            break
+        fi
+        sleep 2
+        WAITED=$((WAITED + 2))
+    done
+
+    if [ $WAITED -ge 120 ]; then
+        echo "WARNING: PostgreSQL did not become ready within 120s."
+        echo "Check recovery log: $RECOVERY_LOG"
+    fi
 
     echo ""
-    echo "PostgreSQL is starting with recovery. Monitor with:"
-    echo "  tail -f ${PG_DATA}/log/postgresql-*.log"
-    echo "  /scripts/pitr.sh wal-status"
+    echo "Recovery log: $RECOVERY_LOG"
+    echo "Monitor with: /scripts/pitr.sh wal-status"
     ;;
 
 wal-status)
@@ -362,8 +411,12 @@ Recovery:
 Monitoring:
   wal-status   Show WAL archiving status and lag
 
+Environment:
+  PITR_CIPHER_TYPE   Encryption type (default: aes-256-cbc, or 'none')
+  PITR_CIPHER_PASS   Encryption passphrase (required unless cipher=none)
+
 Quick Start:
-  1. Set PITR_ENABLED=true in environment
+  1. Set PITR_ENABLED=true and PITR_CIPHER_PASS=<passphrase> in environment
   2. /scripts/pitr.sh init         # Create stanza (once)
   3. /scripts/pitr.sh backup       # First full backup
   4. /scripts/pitr.sh check        # Verify everything works

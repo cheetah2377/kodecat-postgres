@@ -1,7 +1,7 @@
 #!/bin/sh
 # PostgreSQL Health Check
 # Usage: /scripts/health.sh [--json]
-set -e
+set -eu
 . /scripts/_lib.sh
 
 JSON_OUTPUT=false

@@ -1,7 +1,7 @@
 #!/bin/sh
 # PostgreSQL User Management
 # Usage: /scripts/users.sh [list|create|drop|password|grants|grant|revoke]
-set -e
+set -eu
 . /scripts/_lib.sh
 
 CMD="${1:-list}"
@@ -14,7 +14,7 @@ psql_exec() { psql -U "$POSTGRES_USER" -d postgres -t -A -c "$1"; }
 
 # Generate random password
 gen_password() {
-    cat /dev/urandom | tr -dc 'a-zA-Z0-9' | fold -w 24 | head -n 1
+    tr -dc 'a-zA-Z0-9' < /dev/urandom | fold -w 24 | head -n 1
 }
 
 case "$CMD" in

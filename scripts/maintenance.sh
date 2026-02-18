@@ -1,7 +1,7 @@
 #!/bin/sh
 # PostgreSQL Maintenance Operations
 # Usage: /scripts/maintenance.sh [vacuum|analyze|reindex|checkpoint|status] [database] [table]
-set -e
+set -eu
 . /scripts/_lib.sh
 
 CMD="${1:-status}"

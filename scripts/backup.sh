@@ -1,7 +1,7 @@
 #!/bin/sh
 # PostgreSQL Backup Operations
 # Usage: /scripts/backup.sh [dump|dumpall|restore|list-backups]
-set -e
+set -eu
 . /scripts/_lib.sh
 
 CMD="${1:-help}"

@@ -1,7 +1,7 @@
 #!/bin/sh
 # PostgreSQL Table Statistics
 # Usage: /scripts/tables.sh [sizes|bloat|activity|unused|toast] [database]
-set -e
+set -eu
 . /scripts/_lib.sh
 
 CMD="${1:-sizes}"

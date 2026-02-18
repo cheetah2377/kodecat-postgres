@@ -1,7 +1,7 @@
 #!/bin/sh
 # PostgreSQL Lock Monitor
 # Usage: /scripts/locks.sh [summary|blocked|holders|table TABLE]
-set -e
+set -eu
 . /scripts/_lib.sh
 
 CMD="${1:-summary}"

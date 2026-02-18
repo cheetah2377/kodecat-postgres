@@ -5,7 +5,7 @@
 # Creates replicator user for streaming replication.
 # Reads REPLICATION_PASSWORD from environment (fallback: changeme_replicator).
 # =============================================================================
-set -e
+set -eu
 
 . /scripts/_lib.sh
 

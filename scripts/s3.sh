@@ -2,13 +2,14 @@
 # S3 Backup/Restore Utility
 # Bypasses Dokploy UI to avoid concurrent restore bug (#3388)
 # Usage: /scripts/s3.sh [status|list|restore|restore-latest|backup|help]
-set -e
+set -eu
 . /scripts/_lib.sh
 
 CMD="${1:-help}"
 
 # ---------------------------------------------------------------------------
 # S3 configuration (from environment variables)
+# Use rclone environment variables to avoid credentials in process list
 # ---------------------------------------------------------------------------
 S3_ACCESS_KEY="${S3_ACCESS_KEY:-}"
 S3_SECRET_KEY="${S3_SECRET_KEY:-}"
@@ -16,8 +17,7 @@ S3_BUCKET="${S3_BUCKET:-}"
 S3_ENDPOINT="${S3_ENDPOINT:-}"
 S3_REGION="${S3_REGION:-}"
 
-RCLONE_S3_FLAGS="--s3-provider=Other --s3-access-key-id=$S3_ACCESS_KEY --s3-secret-access-key=$S3_SECRET_KEY --s3-endpoint=https://$S3_ENDPOINT --s3-region=$S3_REGION --s3-no-check-bucket"
-REMOTE=":s3:$S3_BUCKET"
+REMOTE=":s3,provider=Other,access_key_id=${S3_ACCESS_KEY},secret_access_key=${S3_SECRET_KEY},endpoint=https://${S3_ENDPOINT},region=${S3_REGION},no_check_bucket=true:${S3_BUCKET}"
 
 check_s3_config() {
     if [ -z "$S3_ACCESS_KEY" ] || [ -z "$S3_SECRET_KEY" ] || [ -z "$S3_BUCKET" ] || [ -z "$S3_ENDPOINT" ]; then
@@ -27,26 +27,38 @@ check_s3_config() {
     fi
 }
 
+# Validate that a name is safe for use as a database/role identifier
+# Only allows alphanumeric, underscore, hyphen, and dot
+validate_name() {
+    case "$1" in
+        *[!a-zA-Z0-9_./-]*) echo "ERROR: Invalid name '$1'. Only alphanumeric, underscore, hyphen, and dot allowed."; exit 1 ;;
+        "") echo "ERROR: Name cannot be empty."; exit 1 ;;
+    esac
+}
+
 # Reassign all objects in public schema to the given owner
 reassign_ownership() {
     TARGET_OWNER="$1"
     TARGET_DB="$2"
+    validate_name "$TARGET_OWNER"
+    validate_name "$TARGET_DB"
+    SAFE_OWNER=$(sql_ident "$TARGET_OWNER")
     psql -U "$POSTGRES_USER" -d "$TARGET_DB" <<SQL
 DO \$\$
 DECLARE r RECORD;
 BEGIN
     FOR r IN SELECT tablename FROM pg_tables WHERE schemaname = 'public' LOOP
-        EXECUTE 'ALTER TABLE public.' || quote_ident(r.tablename) || ' OWNER TO ${TARGET_OWNER}';
+        EXECUTE 'ALTER TABLE public.' || quote_ident(r.tablename) || ' OWNER TO ' || quote_ident('${SAFE_OWNER}');
     END LOOP;
     FOR r IN SELECT sequence_name FROM information_schema.sequences WHERE sequence_schema = 'public' LOOP
-        EXECUTE 'ALTER SEQUENCE public.' || quote_ident(r.sequence_name) || ' OWNER TO ${TARGET_OWNER}';
+        EXECUTE 'ALTER SEQUENCE public.' || quote_ident(r.sequence_name) || ' OWNER TO ' || quote_ident('${SAFE_OWNER}');
     END LOOP;
     FOR r IN SELECT viewname FROM pg_views WHERE schemaname = 'public' LOOP
-        EXECUTE 'ALTER VIEW public.' || quote_ident(r.viewname) || ' OWNER TO ${TARGET_OWNER}';
+        EXECUTE 'ALTER VIEW public.' || quote_ident(r.viewname) || ' OWNER TO ' || quote_ident('${SAFE_OWNER}');
     END LOOP;
 END\$\$;
-ALTER SCHEMA public OWNER TO "${TARGET_OWNER}";
 SQL
+    psql -U "$POSTGRES_USER" -d "$TARGET_DB" -c "ALTER SCHEMA public OWNER TO \"${SAFE_OWNER}\";"
 }
 
 # ---------------------------------------------------------------------------
@@ -94,7 +106,7 @@ status)
 
         # Show current DB size
         if [ -n "$DB_NAME" ]; then
-            DB_SIZE=$(psql -U "$POSTGRES_USER" -d "$DB_NAME" -tAc "SELECT pg_size_pretty(pg_database_size('$DB_NAME'));" 2>/dev/null || true)
+            DB_SIZE=$(psql -U "$POSTGRES_USER" -d "$DB_NAME" -tAc "SELECT pg_size_pretty(pg_database_size(current_database()));" 2>/dev/null || true)
             TABLE_COUNT=$(psql -U "$POSTGRES_USER" -d "$DB_NAME" -tAc "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public';" 2>/dev/null || true)
             if [ -n "$DB_SIZE" ]; then
                 echo "  DB size  : $DB_SIZE"
@@ -122,18 +134,17 @@ status)
 
 list)
     check_s3_config
-    FILTER="$2"
+    FILTER="${2:-}"
 
     if [ -n "$FILTER" ]; then
+        validate_name "$FILTER"
         echo "Listing backups for: $FILTER"
         echo ""
-        # shellcheck disable=SC2086
-        rclone lsl $RCLONE_S3_FLAGS "$REMOTE/$FILTER/" 2>/dev/null | sort -k2,3 || echo "(no backups found)"
+        rclone lsl "$REMOTE/$FILTER/" 2>/dev/null | sort -k2,3 || echo "(no backups found)"
     else
         echo "Listing all backups in: $S3_BUCKET"
         echo ""
-        # shellcheck disable=SC2086
-        rclone lsl $RCLONE_S3_FLAGS "$REMOTE/" 2>/dev/null | sort -k2,3 || echo "(no backups found)"
+        rclone lsl "$REMOTE/" 2>/dev/null | sort -k2,3 || echo "(no backups found)"
     fi
     ;;
 
@@ -169,6 +180,11 @@ restore)
         exit 1
     fi
 
+    validate_name "$DB"
+    validate_name "$OWNER"
+    SAFE_DB=$(sql_ident "$DB")
+    SAFE_OWNER=$(sql_ident "$OWNER")
+
     echo "=== S3 Restore ==="
     echo "Database : $DB"
     echo "Owner    : $OWNER"
@@ -182,24 +198,37 @@ restore)
         read -r _
     fi
 
+    # Check available disk space (need at least 1GB for temp file)
+    AVAIL_KB=$(df -k /tmp 2>/dev/null | tail -1 | awk '{print $4}')
+    if [ -n "$AVAIL_KB" ] && [ "$AVAIL_KB" -lt 1048576 ] 2>/dev/null; then
+        echo "WARNING: Less than 1GB available in /tmp (${AVAIL_KB}KB). Large restores may fail."
+    fi
+
     echo ""
     echo "[1/6] Dropping database '$DB'..."
-    psql -U "$POSTGRES_USER" -d postgres -c "DROP DATABASE IF EXISTS \"$DB\" WITH (FORCE);"
+    psql -U "$POSTGRES_USER" -d postgres -c "DROP DATABASE IF EXISTS \"${SAFE_DB}\" WITH (FORCE);"
 
     echo "[2/6] Creating database '$DB' (owner: $OWNER)..."
-    psql -U "$POSTGRES_USER" -d postgres -c "CREATE DATABASE \"$DB\" OWNER \"$OWNER\";"
+    psql -U "$POSTGRES_USER" -d postgres -c "CREATE DATABASE \"${SAFE_DB}\" OWNER \"${SAFE_OWNER}\";"
 
     TMPFILE="/tmp/restore_${DB}.dump"
     trap 'rm -f "$TMPFILE"' EXIT
 
     echo "[3/6] Downloading from S3..."
-    # shellcheck disable=SC2086
-    rclone cat $RCLONE_S3_FLAGS "$REMOTE/$S3_PATH" | gunzip > "$TMPFILE"
+    rclone cat "$REMOTE/$S3_PATH" | gunzip > "$TMPFILE"
     DUMP_SIZE=$(ls -lh "$TMPFILE" | awk '{print $5}')
     echo "       Downloaded: $DUMP_SIZE (uncompressed custom-format dump)"
 
     echo "[4/6] Restoring with pg_restore (parallel jobs=4, role=$OWNER)..."
-    pg_restore -U "$POSTGRES_USER" --role="$OWNER" -d "$DB" --no-owner --no-privileges --jobs=4 "$TMPFILE" 2>&1 || true
+    pg_restore -U "$POSTGRES_USER" --role="$OWNER" -d "$DB" --no-owner --no-privileges --jobs=4 "$TMPFILE" 2>&1
+    RESTORE_EXIT=$?
+    if [ $RESTORE_EXIT -gt 1 ]; then
+        echo "FATAL: pg_restore failed with exit code $RESTORE_EXIT"
+        echo "Database '$DB' may be in an inconsistent state."
+        exit 1
+    elif [ $RESTORE_EXIT -eq 1 ]; then
+        echo "       pg_restore completed with warnings (non-fatal)."
+    fi
 
     echo "[5/6] Reassigning ownership to '$OWNER'..."
     reassign_ownership "$OWNER" "$DB"
@@ -210,8 +239,10 @@ restore)
     echo ""
     echo "Restore complete. Verifying..."
     TABLE_COUNT=$(psql -U "$POSTGRES_USER" -d "$DB" -tAc "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public';")
-    OWNER_CHECK=$(psql -U "$POSTGRES_USER" -d postgres -tAc "SELECT pg_catalog.pg_get_userbyid(datdba) FROM pg_database WHERE datname = '$DB';")
+    ROW_ESTIMATE=$(psql -U "$POSTGRES_USER" -d "$DB" -tAc "SELECT sum(n_live_tup) FROM pg_stat_user_tables;" 2>/dev/null || echo "unknown")
+    OWNER_CHECK=$(psql -U "$POSTGRES_USER" -d postgres -tAc "SELECT pg_catalog.pg_get_userbyid(datdba) FROM pg_database WHERE datname = '$(sql_escape "$DB")';")
     echo "Tables in '$DB': $TABLE_COUNT"
+    echo "Estimated rows:  $ROW_ESTIMATE"
     echo "DB owner: $OWNER_CHECK"
     echo "Done."
     ;;
@@ -246,9 +277,11 @@ restore-latest)
         exit 1
     fi
 
+    validate_name "$DB"
+    validate_name "$OWNER"
+
     echo "Finding latest backup for '$DB'..."
-    # shellcheck disable=SC2086
-    LATEST=$(rclone lsl $RCLONE_S3_FLAGS "$REMOTE/$DB/" 2>/dev/null | sort -k2,3 | tail -1 | awk '{print $NF}')
+    LATEST=$(rclone lsl "$REMOTE/$DB/" 2>/dev/null | sort -k2,3 | tail -1 | awk '{print $NF}')
 
     if [ -z "$LATEST" ]; then
         echo "ERROR: No backups found for database '$DB'."
@@ -268,7 +301,7 @@ restore-latest)
 
 backup)
     check_s3_config
-    DB="$2"
+    DB="${2:-}"
 
     if [ -z "$DB" ]; then
         echo "Usage: $0 backup <database>"
@@ -278,8 +311,11 @@ backup)
         exit 1
     fi
 
+    validate_name "$DB"
+
     # Verify database exists
-    EXISTS=$(psql -U "$POSTGRES_USER" -d postgres -tAc "SELECT 1 FROM pg_database WHERE datname = '$DB';")
+    SAFE_DB_ESC=$(sql_escape "$DB")
+    EXISTS=$(psql -U "$POSTGRES_USER" -d postgres -tAc "SELECT 1 FROM pg_database WHERE datname = '$SAFE_DB_ESC';")
     if [ "$EXISTS" != "1" ]; then
         echo "ERROR: Database '$DB' does not exist."
         exit 1
@@ -294,15 +330,13 @@ backup)
     echo ""
     echo "Starting backup..."
 
-    # shellcheck disable=SC2086
-    pg_dump -U "$POSTGRES_USER" -d "$DB" -Fc | gzip | rclone rcat $RCLONE_S3_FLAGS "$REMOTE/$S3_PATH"
+    pg_dump -U "$POSTGRES_USER" -d "$DB" -Fc | gzip | rclone rcat "$REMOTE/$S3_PATH"
 
     echo ""
     echo "Backup complete: $S3_BUCKET/$S3_PATH"
 
     # Show file size
-    # shellcheck disable=SC2086
-    SIZE=$(rclone lsl $RCLONE_S3_FLAGS "$REMOTE/$S3_PATH" 2>/dev/null | awk '{print $1}')
+    SIZE=$(rclone lsl "$REMOTE/$S3_PATH" 2>/dev/null | awk '{print $1}')
     if [ -n "$SIZE" ]; then
         if [ "$SIZE" -ge 1073741824 ] 2>/dev/null; then
             HR_SIZE="$(echo "$SIZE" | awk '{printf "%.1f GB", $1/1073741824}')"

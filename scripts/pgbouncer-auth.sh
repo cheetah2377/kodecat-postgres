@@ -8,17 +8,9 @@
 # so that PgBouncer's auth_query can authenticate users against any database.
 # =============================================================================
 
-set -e
+set -eu
 
 DB_USER="${POSTGRES_USER:-postgres}"
-INITDB_SQL="/docker-entrypoint-initdb.d/04-pgbouncer-auth.sh"
-
-# Colors
-RED='\033[0;31m'
-GREEN='\033[0;32m'
-YELLOW='\033[1;33m'
-BLUE='\033[0;34m'
-NC='\033[0m'
 
 CMD="${1:-install}"
 
@@ -38,14 +30,14 @@ has_pgbouncer_schema() {
 
 case "$CMD" in
 install)
-    echo -e "${BLUE}========================================${NC}"
-    echo -e "${BLUE}  PgBouncer Auth - Install to All DBs${NC}"
-    echo -e "${BLUE}========================================${NC}"
+    printf '%s\n' "========================================"
+    printf '%s\n' "  PgBouncer Auth - Install to All DBs"
+    printf '%s\n' "========================================"
     echo ""
 
-    # Inline SQL for installing pgbouncer auth in a database
+    # SQL for installing pgbouncer auth in a database
     install_auth_in_db() {
-        local target_db="$1"
+        target_db="$1"
         psql -U "$DB_USER" -d "$target_db" <<'AUTHSQL' > /dev/null 2>&1
 CREATE SCHEMA IF NOT EXISTS pgbouncer;
 CREATE OR REPLACE FUNCTION pgbouncer.get_auth(p_usename TEXT)
@@ -70,47 +62,47 @@ AUTHSQL
     }
 
     # Install in template1 (for future databases)
-    echo -e "${BLUE}Installing in template1 (for new databases)...${NC}"
+    printf '%s\n' "Installing in template1 (for new databases)..."
     if install_auth_in_db template1; then
-        echo -e "${GREEN}✓ template1${NC}"
+        printf '%s\n' "  [OK] template1"
     else
-        echo -e "${YELLOW}⚠ template1 (may already exist)${NC}"
+        printf '%s\n' "  [WARN] template1 (may already exist)"
     fi
 
     # Install in postgres database
-    echo -e "${BLUE}Installing in postgres database...${NC}"
+    printf '%s\n' "Installing in postgres database..."
     if install_auth_in_db postgres; then
-        echo -e "${GREEN}✓ postgres${NC}"
+        printf '%s\n' "  [OK] postgres"
     else
-        echo -e "${YELLOW}⚠ postgres (may already exist)${NC}"
+        printf '%s\n' "  [WARN] postgres (may already exist)"
     fi
 
     # Install in all user databases
     echo ""
-    echo -e "${BLUE}Installing in user databases...${NC}"
+    printf '%s\n' "Installing in user databases..."
     DATABASES=$(get_databases)
     if [ -z "$DATABASES" ]; then
-        echo -e "${YELLOW}No user databases found${NC}"
+        printf '%s\n' "  No user databases found"
     else
         for db in $DATABASES; do
             if install_auth_in_db "$db"; then
-                echo -e "${GREEN}✓ $db${NC}"
+                printf '%s\n' "  [OK] $db"
             else
-                echo -e "${YELLOW}⚠ $db (may already exist)${NC}"
+                printf '%s\n' "  [WARN] $db (may already exist)"
             fi
         done
     fi
 
     echo ""
-    echo -e "${GREEN}========================================${NC}"
-    echo -e "${GREEN}  PgBouncer auth installed!${NC}"
-    echo -e "${GREEN}========================================${NC}"
+    printf '%s\n' "========================================"
+    printf '%s\n' "  PgBouncer auth installed!"
+    printf '%s\n' "========================================"
     ;;
 
 check)
-    echo -e "${BLUE}========================================${NC}"
-    echo -e "${BLUE}  PgBouncer Auth - Check Installation${NC}"
-    echo -e "${BLUE}========================================${NC}"
+    printf '%s\n' "========================================"
+    printf '%s\n' "  PgBouncer Auth - Check Installation"
+    printf '%s\n' "========================================"
     echo ""
 
     printf "%-20s %s\n" "DATABASE" "STATUS"
@@ -118,25 +110,25 @@ check)
 
     # Check template1
     if has_pgbouncer_schema template1; then
-        printf "%-20s ${GREEN}%s${NC}\n" "template1" "✓ installed"
+        printf "%-20s %s\n" "template1" "[OK] installed"
     else
-        printf "%-20s ${RED}%s${NC}\n" "template1" "✗ missing"
+        printf "%-20s %s\n" "template1" "[MISSING]"
     fi
 
     # Check postgres
     if has_pgbouncer_schema postgres; then
-        printf "%-20s ${GREEN}%s${NC}\n" "postgres" "✓ installed"
+        printf "%-20s %s\n" "postgres" "[OK] installed"
     else
-        printf "%-20s ${RED}%s${NC}\n" "postgres" "✗ missing"
+        printf "%-20s %s\n" "postgres" "[MISSING]"
     fi
 
     # Check user databases
     DATABASES=$(get_databases)
     for db in $DATABASES; do
         if has_pgbouncer_schema "$db"; then
-            printf "%-20s ${GREEN}%s${NC}\n" "$db" "✓ installed"
+            printf "%-20s %s\n" "$db" "[OK] installed"
         else
-            printf "%-20s ${RED}%s${NC}\n" "$db" "✗ missing"
+            printf "%-20s %s\n" "$db" "[MISSING]"
         fi
     done
     ;;

@@ -12,6 +12,18 @@ Production-ready PostgreSQL 17 + PostGIS Docker setup for Kodemeio platform. Dep
 - Custom Docker image embeds all scripts (survives Dokploy redeployments)
 - SCRAM-SHA-256 authentication
 
+## Security Hardening
+
+- All scripts use `set -eu` (exit on error + unbound variable detection)
+- SQL injection prevention: `sql_escape()` for values, `sql_ident()` for identifiers, `validate_name()` for CLI args
+- `log_statement=ddl` (not `mod`) to avoid logging password hashes
+- Replication restricted to RFC1918 private networks (not `all`)
+- App user has LOGIN only (no CREATEDB privilege)
+- PGPASSWORD not exposed as container environment variable
+- PITR backups encrypted at rest (AES-256-CBC via pgBackRest)
+- S3 credentials passed via rclone backend syntax (not CLI flags visible in `ps`)
+- pg_restore exit codes properly checked (fatal vs warning)
+
 ## Key Directories
 
 - `docker/` - Dockerfile for custom PostgreSQL image
@@ -26,6 +38,8 @@ Production-ready PostgreSQL 17 + PostGIS Docker setup for Kodemeio platform. Dep
 - `PGBOUNCER_PASSWORD` - PgBouncer auth user password
 - `S3_*` variables for backup/PITR to S3
 - `PITR_ENABLED` - Enable WAL archiving via pgBackRest (default: false)
+- `PITR_CIPHER_TYPE` - Encryption type (default: aes-256-cbc)
+- `PITR_CIPHER_PASS` - Encryption passphrase (required when PITR enabled)
 
 ## Docker Compose Files
 
@@ -68,7 +82,9 @@ docker exec $CONTAINER /scripts/s3.sh backup mydb
 ## Important Notes
 
 - Default app user is `app` (not `odoo`) - configured via `APP_DB_USER` env var
+- App user has LOGIN only - grant CREATEDB manually if needed
 - PgBouncer connects on port 6432, PostgreSQL on 5432
-- All scripts use `/bin/sh` (POSIX shell) for Alpine compatibility
+- All scripts use `/bin/sh` (POSIX shell) with `set -eu` for Alpine compatibility
+- No `echo -e` or `local` keyword (POSIX compliance)
 - Named volume `postgres-data` persists database data
 - Network: `dokploy-network` (external)

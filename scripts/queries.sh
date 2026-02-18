@@ -1,7 +1,7 @@
 #!/bin/sh
 # PostgreSQL Query Monitor
 # Usage: /scripts/queries.sh [active|slow|blocked|kill PID] [--watch]
-set -e
+set -eu
 . /scripts/_lib.sh
 
 # Check for --watch flag
@@ -10,7 +10,7 @@ WATCH_INTERVAL=2
 for arg in "$@"; do
     case "$arg" in
         --watch) WATCH=true ;;
-        --watch=*) WATCH=true; WATCH_INTERVAL="${arg#*=}" ;;
+        --watch=*) WATCH=true; WATCH_INTERVAL="${arg#*=}"; is_int "$WATCH_INTERVAL" || { echo "ERROR: --watch interval must be a number"; exit 1; } ;;
     esac
 done
 

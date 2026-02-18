@@ -4,7 +4,7 @@
 #
 # Note: This script connects to the PgBouncer admin console.
 # Requires: PGBOUNCER_HOST (default: pgbouncer), PGBOUNCER_PORT (default: 6432)
-set -e
+set -eu
 . /scripts/_lib.sh
 
 CMD="${1:-status}"

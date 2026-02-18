@@ -1,7 +1,7 @@
 #!/bin/sh
 # PostgreSQL Replication Status
 # Usage: /scripts/replication.sh [status|lag|slots|wal|clients]
-set -e
+set -eu
 . /scripts/_lib.sh
 
 CMD="${1:-status}"

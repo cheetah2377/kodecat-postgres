@@ -1,7 +1,7 @@
 #!/bin/sh
 # PostgreSQL Index Statistics
 # Usage: /scripts/indexes.sh [usage|unused|bloat|duplicates|missing] [database]
-set -e
+set -eu
 . /scripts/_lib.sh
 
 CMD="${1:-usage}"

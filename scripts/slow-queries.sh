@@ -1,7 +1,7 @@
 #!/bin/sh
 # PostgreSQL Slow Query Analysis
 # Usage: /scripts/slow-queries.sh [active|history|statements|reset]
-set -e
+set -eu
 . /scripts/_lib.sh
 
 CMD="${1:-active}"

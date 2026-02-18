@@ -1,7 +1,7 @@
 #!/bin/sh
 # PostgreSQL Connection Monitor
 # Usage: /scripts/connections.sh [summary|by-db|by-user|by-state|by-client|terminate DB]
-set -e
+set -eu
 . /scripts/_lib.sh
 
 CMD="${1:-summary}"
