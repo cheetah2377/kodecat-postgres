@@ -1,4 +1,4 @@
-# kodemeio-postgres
+# kodemeio-postgres-16
 
 PostgreSQL 16 + PostGIS database service for Kodemeio platform, optimized for production workloads with connection pooling, monitoring, and comprehensive management tools.
 
