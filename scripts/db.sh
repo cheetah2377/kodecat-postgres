@@ -66,6 +66,7 @@ stats)
 if [ -z "$NAME" ]; then
     NAME="$POSTGRES_DB"
 fi
+validate_name "$NAME"
 SAFE_NAME=$(sql_escape "$NAME")
 echo "
 ══════════════════════════════════════════════════════════════
@@ -99,7 +100,9 @@ if [ -z "$NAME" ]; then
     echo "Usage: $0 create <database_name> [owner]"
     exit 1
 fi
+validate_name "$NAME"
 OWNER="${3:-$POSTGRES_USER}"
+validate_name "$OWNER"
 echo "Creating database '$NAME' with owner '$OWNER'..."
 psql_exec "CREATE DATABASE \"$NAME\" OWNER \"$OWNER\";"
 echo "Database '$NAME' created."
@@ -110,6 +113,7 @@ if [ -z "$NAME" ]; then
     echo "Usage: $0 drop <database_name>"
     exit 1
 fi
+validate_name "$NAME"
 if [ "$NAME" = "postgres" ] || [ "$NAME" = "$POSTGRES_DB" ]; then
     echo "ERROR: Cannot drop system or main database."
     exit 1
@@ -132,6 +136,7 @@ connections)
 if [ -z "$NAME" ]; then
     NAME="$POSTGRES_DB"
 fi
+validate_name "$NAME"
 SAFE_NAME=$(sql_escape "$NAME")
 echo "
 ══════════════════════════════════════════════════════════════

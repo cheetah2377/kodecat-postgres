@@ -27,15 +27,6 @@ check_s3_config() {
     fi
 }
 
-# Validate that a name is safe for use as a database/role identifier
-# Only allows alphanumeric, underscore, hyphen, and dot
-validate_name() {
-    case "$1" in
-        *[!a-zA-Z0-9_./-]*) echo "ERROR: Invalid name '$1'. Only alphanumeric, underscore, hyphen, and dot allowed."; exit 1 ;;
-        "") echo "ERROR: Name cannot be empty."; exit 1 ;;
-    esac
-}
-
 # Reassign all objects in public schema to the given owner
 reassign_ownership() {
     TARGET_OWNER="$1"

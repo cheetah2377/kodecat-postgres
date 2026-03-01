@@ -50,6 +50,8 @@ if [ -z "$EXT" ]; then
     echo "Usage: $0 install <extension> [database]"
     exit 1
 fi
+validate_name "$EXT"
+validate_name "$TARGET_DB"
 echo "Installing extension '$EXT' in database '$TARGET_DB'..."
 psql_exec "$TARGET_DB" "CREATE EXTENSION IF NOT EXISTS \"$EXT\";"
 echo "Extension '$EXT' installed."
@@ -57,6 +59,7 @@ echo "Extension '$EXT' installed."
 
 install-all)
 TARGET_DB="${2:-$POSTGRES_DB}"
+validate_name "$TARGET_DB"
 echo "
 ══════════════════════════════════════════════════════════════
     Installing Standard Extensions in: $TARGET_DB

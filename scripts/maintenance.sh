@@ -36,7 +36,9 @@ psql_cmd "SELECT name, setting, unit FROM pg_settings WHERE name LIKE 'autovacuu
 ;;
 
 vacuum)
+validate_name "$DB"
 if [ -n "$TABLE" ]; then
+    validate_name "$TABLE"
     SAFE_TBL=$(sql_ident "$TABLE")
     echo "Running VACUUM on $DB.$TABLE..."
     psql_cmd "VACUUM VERBOSE \"$SAFE_TBL\";"
@@ -48,7 +50,9 @@ echo "VACUUM completed."
 ;;
 
 vacuum-full)
+validate_name "$DB"
 if [ -n "$TABLE" ]; then
+    validate_name "$TABLE"
     SAFE_TBL=$(sql_ident "$TABLE")
     echo "Running VACUUM FULL on $DB.$TABLE (this may take a while and locks the table)..."
     psql_cmd "VACUUM FULL VERBOSE \"$SAFE_TBL\";"
@@ -60,7 +64,9 @@ echo "VACUUM FULL completed."
 ;;
 
 analyze)
+validate_name "$DB"
 if [ -n "$TABLE" ]; then
+    validate_name "$TABLE"
     SAFE_TBL=$(sql_ident "$TABLE")
     echo "Running ANALYZE on $DB.$TABLE..."
     psql_cmd "ANALYZE VERBOSE \"$SAFE_TBL\";"
@@ -72,7 +78,9 @@ echo "ANALYZE completed."
 ;;
 
 vacuum-analyze)
+validate_name "$DB"
 if [ -n "$TABLE" ]; then
+    validate_name "$TABLE"
     SAFE_TBL=$(sql_ident "$TABLE")
     echo "Running VACUUM ANALYZE on $DB.$TABLE..."
     psql_cmd "VACUUM ANALYZE VERBOSE \"$SAFE_TBL\";"
@@ -84,7 +92,9 @@ echo "VACUUM ANALYZE completed."
 ;;
 
 reindex)
+validate_name "$DB"
 if [ -n "$TABLE" ]; then
+    validate_name "$TABLE"
     SAFE_TBL=$(sql_ident "$TABLE")
     echo "Reindexing table $DB.$TABLE..."
     psql_cmd "REINDEX TABLE \"$SAFE_TBL\";"
@@ -101,6 +111,8 @@ if [ -z "$TABLE" ]; then
     echo "Usage: $0 reindex-concurrent <database> <table>"
     exit 1
 fi
+validate_name "$DB"
+validate_name "$TABLE"
 SAFE_TBL=$(sql_ident "$TABLE")
 echo "Reindexing table $DB.$TABLE concurrently..."
 psql_cmd "REINDEX TABLE CONCURRENTLY \"$SAFE_TBL\";"

@@ -46,6 +46,7 @@ if [ -z "$USER" ]; then
     echo "Usage: $0 create <username> [password]"
     exit 1
 fi
+validate_name "$USER"
 PASSWORD="${ARG3:-$(gen_password)}"
 SAFE_PASS=$(sql_escape "$PASSWORD")
 echo "Creating user '$USER'..."
@@ -63,6 +64,7 @@ if [ -z "$USER" ]; then
     echo "Usage: $0 create-super <username> [password]"
     exit 1
 fi
+validate_name "$USER"
 PASSWORD="${ARG3:-$(gen_password)}"
 SAFE_PASS=$(sql_escape "$PASSWORD")
 echo "Creating superuser '$USER'..."
@@ -80,6 +82,7 @@ if [ -z "$USER" ]; then
     echo "Usage: $0 drop <username>"
     exit 1
 fi
+validate_name "$USER"
 if [ "$USER" = "postgres" ] || [ "$USER" = "$POSTGRES_USER" ]; then
     echo "ERROR: Cannot drop system user."
     exit 1
@@ -100,6 +103,7 @@ if [ -z "$USER" ]; then
     echo "Usage: $0 password <username> [new_password]"
     exit 1
 fi
+validate_name "$USER"
 PASSWORD="${ARG3:-$(gen_password)}"
 SAFE_PASS=$(sql_escape "$PASSWORD")
 psql_exec "ALTER ROLE \"$USER\" WITH PASSWORD '$SAFE_PASS';"
@@ -116,6 +120,7 @@ if [ -z "$USER" ]; then
     echo "Usage: $0 grants <username>"
     exit 1
 fi
+validate_name "$USER"
 echo "
 ══════════════════════════════════════════════════════════════
            Grants for User: $USER
@@ -146,6 +151,8 @@ if [ -z "$USER" ] || [ -z "$ARG3" ]; then
     echo "Privileges: ALL, CONNECT, CREATE, TEMP (default: ALL)"
     exit 1
 fi
+validate_name "$USER"
+validate_name "$ARG3"
 PRIV="${ARG4:-ALL}"
 case "$PRIV" in ALL|CONNECT|CREATE|TEMP) ;; *) echo "ERROR: Invalid privilege '$PRIV'. Must be ALL, CONNECT, CREATE, or TEMP."; exit 1 ;; esac
 echo "Granting $PRIV on database '$ARG3' to user '$USER'..."
@@ -158,6 +165,8 @@ if [ -z "$USER" ] || [ -z "$ARG3" ]; then
     echo "Usage: $0 revoke <username> <database> [privilege]"
     exit 1
 fi
+validate_name "$USER"
+validate_name "$ARG3"
 PRIV="${ARG4:-ALL}"
 case "$PRIV" in ALL|CONNECT|CREATE|TEMP) ;; *) echo "ERROR: Invalid privilege '$PRIV'. Must be ALL, CONNECT, CREATE, or TEMP."; exit 1 ;; esac
 echo "Revoking $PRIV on database '$ARG3' from user '$USER'..."
@@ -170,6 +179,7 @@ if [ -z "$USER" ]; then
     echo "Usage: $0 activity <username>"
     exit 1
 fi
+validate_name "$USER"
 echo "
 ══════════════════════════════════════════════════════════════
            Activity for User: $USER

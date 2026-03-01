@@ -2,11 +2,11 @@
 
 ## Project Overview
 
-Production-ready PostgreSQL 17 + PostGIS Docker setup for Kodemeio platform. Deployed via Dokploy with PgBouncer connection pooling and Prometheus metrics exporter.
+Production-ready PostgreSQL 16 + PostGIS Docker setup for Kodemeio platform. Deployed via Dokploy with PgBouncer connection pooling and Prometheus metrics exporter.
 
 ## Architecture
 
-- **PostgreSQL 17** with PostGIS 3.5 (Alpine-based)
+- **PostgreSQL 16** with PostGIS 3.5 (Alpine-based)
 - **PgBouncer** for transaction-level connection pooling
 - **postgres-exporter** for Prometheus metrics
 - Custom Docker image embeds all scripts (survives Dokploy redeployments)
@@ -15,7 +15,7 @@ Production-ready PostgreSQL 17 + PostGIS Docker setup for Kodemeio platform. Dep
 ## Security Hardening
 
 - All scripts use `set -eu` (exit on error + unbound variable detection)
-- SQL injection prevention: `sql_escape()` for values, `sql_ident()` for identifiers, `validate_name()` for CLI args
+- SQL injection prevention: `sql_escape()` for values, `sql_ident()` for identifiers, `validate_name()` for all CLI args (defined in `_lib.sh`)
 - `log_statement=ddl` (not `mod`) to avoid logging password hashes
 - Replication restricted to RFC1918 private networks (not `all`)
 - App user has LOGIN only (no CREATEDB privilege)
@@ -46,6 +46,14 @@ Production-ready PostgreSQL 17 + PostGIS Docker setup for Kodemeio platform. Dep
 - `docker-compose.prod.yml` - Standard production deployment (3 services)
 - `docker-compose.replica.yml` - Read replica on separate server
 
+## Environment Files
+
+- `.env.example` - Template with all variables documented
+- `.env.prod` - Production (16GB+ RAM server)
+- `.env.staging` - Staging (4 CPU / 8GB RAM, reduced pools and buffers)
+- `.env.prod.replica` - Production replica (matching prod tuning, ports 5433/6433/9188)
+- `.env.staging.replica` - Staging replica (matching staging tuning, ports 5433/6433/9188)
+
 ## Scripts Convention
 
 All scripts in `scripts/` follow the pattern:
@@ -53,7 +61,9 @@ All scripts in `scripts/` follow the pattern:
 /scripts/<name>.sh [command] [args]
 ```
 
-Scripts source `_lib.sh` for shared helpers (`sql_escape`, `sql_ident`, `is_int`).
+Scripts source `_lib.sh` for shared helpers (`sql_escape`, `sql_ident`, `is_int`, `validate_name`).
+
+See [SCRIPTS.md](SCRIPTS.md) for a quick reference of all scripts and commands.
 
 ## Common Operations
 

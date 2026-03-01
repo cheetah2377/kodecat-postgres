@@ -1,5 +1,5 @@
 # =============================================================================
-# PostgreSQL 17 - Read Replica (Streaming Replication)
+# PostgreSQL 16 - Read Replica (Streaming Replication)
 # =============================================================================
 # Deploy on a separate server for read-heavy workloads.
 #

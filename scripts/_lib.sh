@@ -17,3 +17,13 @@ sql_ident() { printf '%s' "$1" | sed 's/"/""/g'; }
 # Validate that a value is a positive integer (for PIDs, thresholds)
 # Usage: is_int "$PID" || { echo "Invalid PID"; exit 1; }
 is_int() { case "$1" in ''|*[!0-9]*) return 1 ;; *) return 0 ;; esac; }
+
+# Validate that a name is safe for use as a database/role identifier
+# Only allows alphanumeric, underscore, hyphen, and dot
+# Usage: validate_name "$DB_NAME"
+validate_name() {
+    case "$1" in
+        "") echo "ERROR: Name cannot be empty."; exit 1 ;;
+        *[!a-zA-Z0-9_.-]*) echo "ERROR: Invalid name '$1'. Only alphanumeric, underscore, hyphen, and dot allowed."; exit 1 ;;
+    esac
+}

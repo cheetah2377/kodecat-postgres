@@ -35,6 +35,8 @@ psql_cmd "$DB" "SELECT schemaname || '.' || relname AS table_name, relreplident 
 
 setup)
 PUB_NAME="${ARG3:-dbz_publication}"
+validate_name "$DB"
+validate_name "$PUB_NAME"
 SAFE_PUB=$(sql_escape "$PUB_NAME")
 SAFE_PUB_IDENT=$(sql_ident "$PUB_NAME")
 echo "Setting up CDC for database '$DB' with publication '$PUB_NAME'..."
@@ -60,6 +62,7 @@ echo "     - publication: $PUB_NAME"
 ;;
 
 replica-identity)
+validate_name "$DB"
 TABLE="$ARG3"
 if [ -z "$TABLE" ]; then
     echo "Setting REPLICA IDENTITY FULL for ALL user tables in '$DB'..."
@@ -71,6 +74,7 @@ if [ -z "$TABLE" ]; then
     done
     echo "Done."
 else
+    validate_name "$TABLE"
     SAFE_TBL_IDENT=$(sql_ident "$TABLE")
     echo "Setting REPLICA IDENTITY FULL for table '$TABLE' in '$DB'..."
     psql_exec "$DB" "ALTER TABLE \"$SAFE_TBL_IDENT\" REPLICA IDENTITY FULL;"
@@ -79,7 +83,9 @@ fi
 ;;
 
 tables)
+validate_name "$DB"
 PUB_NAME="${ARG3:-dbz_publication}"
+validate_name "$PUB_NAME"
 SAFE_PUB=$(sql_escape "$PUB_NAME")
 echo "
 ══════════════════════════════════════════════════════════════
@@ -95,6 +101,9 @@ if [ -z "$TABLE" ]; then
     echo "Usage: $0 add-table <database> <table> [publication]"
     exit 1
 fi
+validate_name "$DB"
+validate_name "$TABLE"
+validate_name "$PUB_NAME"
 SAFE_PUB_IDENT=$(sql_ident "$PUB_NAME")
 SAFE_TBL_IDENT=$(sql_ident "$TABLE")
 echo "Adding table '$TABLE' to publication '$PUB_NAME'..."
@@ -126,6 +135,7 @@ if [ -z "$SLOT" ]; then
     echo "Usage: $0 drop-slot <slot_name>"
     exit 1
 fi
+validate_name "$SLOT"
 SAFE_SLOT=$(sql_escape "$SLOT")
 echo "Dropping replication slot '$SLOT'..."
 psql_exec postgres "SELECT pg_drop_replication_slot('$SAFE_SLOT');"

@@ -18,6 +18,7 @@ if [ -z "$DB" ]; then
     echo "  $0 dump mydb /backup/mydb.sql   # Output to file"
     exit 1
 fi
+validate_name "$DB"
 if [ -n "$FILE" ]; then
     echo "Dumping database '$DB' to $FILE..."
     pg_dump -U "$POSTGRES_USER" -d "$DB" -Fc > "$FILE"
@@ -33,6 +34,7 @@ if [ -z "$DB" ]; then
     echo "Usage: $0 dump-sql <database>"
     exit 1
 fi
+validate_name "$DB"
 pg_dump -U "$POSTGRES_USER" -d "$DB"
 ;;
 
@@ -52,6 +54,7 @@ if [ -z "$DB" ]; then
     echo "Usage: $0 dump-schema <database>"
     exit 1
 fi
+validate_name "$DB"
 echo "-- Schema dump for database: $DB"
 pg_dump -U "$POSTGRES_USER" -d "$DB" --schema-only
 ;;
@@ -61,6 +64,7 @@ if [ -z "$DB" ]; then
     echo "Usage: $0 dump-data <database>"
     exit 1
 fi
+validate_name "$DB"
 pg_dump -U "$POSTGRES_USER" -d "$DB" --data-only
 ;;
 
@@ -69,6 +73,8 @@ if [ -z "$DB" ] || [ -z "$FILE" ]; then
     echo "Usage: $0 dump-table <database> <table>"
     exit 1
 fi
+validate_name "$DB"
+validate_name "$FILE"
 pg_dump -U "$POSTGRES_USER" -d "$DB" -t "$FILE"
 ;;
 
@@ -77,6 +83,7 @@ if [ -z "$DB" ] || [ -z "$FILE" ]; then
     echo "Usage: $0 restore <database> <backup_file>"
     exit 1
 fi
+validate_name "$DB"
 if [ ! -f "$FILE" ]; then
     echo "ERROR: Backup file not found: $FILE"
     exit 1
@@ -97,6 +104,7 @@ if [ -z "$DB" ] || [ -z "$FILE" ]; then
     echo "Usage: $0 restore-create <database> <backup_file>"
     exit 1
 fi
+validate_name "$DB"
 if [ ! -f "$FILE" ]; then
     echo "ERROR: Backup file not found: $FILE"
     exit 1

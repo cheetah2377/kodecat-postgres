@@ -1,6 +1,6 @@
 # kodemeio-postgres
 
-PostgreSQL 17 + PostGIS database service for Kodemeio platform, optimized for production workloads with connection pooling, monitoring, and comprehensive management tools.
+PostgreSQL 16 + PostGIS database service for Kodemeio platform, optimized for production workloads with connection pooling, monitoring, and comprehensive management tools.
 
 ## Architecture
 
@@ -33,6 +33,16 @@ PostgreSQL 17 + PostGIS database service for Kodemeio platform, optimized for pr
 |--------------|----------|
 | `docker-compose.prod.yml` | Standard PostgreSQL (recommended) |
 | `docker-compose.replica.yml` | Read replica on separate server |
+
+## Environment Files
+
+| File | Use Case |
+|------|----------|
+| `.env.example` | Template with all variables documented |
+| `.env.prod` | Production (16GB+ RAM server) |
+| `.env.staging` | Staging (4 CPU / 8GB RAM, reduced pools) |
+| `.env.prod.replica` | Production read replica |
+| `.env.staging.replica` | Staging read replica |
 
 ## Quick Start
 
@@ -198,7 +208,7 @@ psql -h <server-ip> -p 6432 -U app -d mydb
 
 ## Security
 
-- **Authentication**: SCRAM-SHA-256 everywhere (PostgreSQL 17 default)
+- **Authentication**: SCRAM-SHA-256 everywhere (PostgreSQL 16 default)
 - **Replication**: Restricted to RFC1918 private networks (10.0/8, 172.16/12, 192.168/16)
 - **Firewall**: Restrict ports 5432, 6432, 9187 to trusted IPs only
 - **Passwords**: Strong generated passwords, configured via Dokploy environment
@@ -208,6 +218,7 @@ psql -h <server-ip> -p 6432 -U app -d mydb
 - **Backup encryption**: PITR backups encrypted at rest (AES-256-CBC)
 - **Credential handling**: S3 credentials not exposed in process list
 - **SSL/TLS**: Enabled by default with auto-generated self-signed certificates
+- **Input validation**: All CLI arguments validated via `validate_name()` before SQL use
 - **Shell hardening**: All scripts use `set -eu`, SQL injection prevention via `sql_escape`/`sql_ident`
 - **Container security**: `no-new-privileges:true` on all services
 - **Image pinning**: Dockerfile base image pinned by SHA256 digest
@@ -324,14 +335,19 @@ docker exec $CONTAINER /scripts/replication.sh create-slot replica_1
 
 ### Deploy Replica
 
-Set environment variables for the replica server:
+Copy the matching replica env file and configure:
 
-```
-PRIMARY_HOST=<primary-server-ip>
-PRIMARY_PORT=5432
-REPLICATION_USER=replicator
-REPLICATION_PASSWORD=<password>
-REPLICATION_SLOT=replica_1
+```bash
+# Production replica
+cp .env.prod.replica .env
+# Edit PRIMARY_HOST and credentials to match primary
+
+# Staging replica
+cp .env.staging.replica .env
+# Edit PRIMARY_HOST and credentials to match staging primary
+
+# Deploy
+docker compose -f docker-compose.replica.yml --env-file .env up -d
 ```
 
 ### Monitor Replication
@@ -372,6 +388,8 @@ Scripts are embedded at `/scripts` inside the PostgreSQL container. Run via `doc
 CONTAINER=$(docker ps --format '{{.Names}}' | grep postgres | head -1)
 docker exec $CONTAINER /scripts/dashboard.sh
 ```
+
+> See [SCRIPTS.md](SCRIPTS.md) for a detailed quick reference with all commands and examples.
 
 ### Available Scripts
 

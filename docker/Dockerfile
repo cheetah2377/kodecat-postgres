@@ -1,6 +1,6 @@
-# PostgreSQL 17 + PostGIS with embedded management scripts
+# PostgreSQL 16 + PostGIS with embedded management scripts
 # This image embeds scripts directly to survive Dokploy redeployments
-FROM postgis/postgis:17-3.5-alpine@sha256:57e27aa2ce05a3b5800253bbfd8777e4ab5c938b8a7727b950c11b546289cff9
+FROM postgis/postgis:16-3.5-alpine@sha256:9934abcf79d3d3296bf58572bab44b154743d3d29108d7815e609af35296db63
 
 # Copy initialization scripts (run on first start)
 COPY initdb/ /docker-entrypoint-initdb.d/

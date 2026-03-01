@@ -1,5 +1,5 @@
 # =============================================================================
-# PostgreSQL 17 - Central Database Server (Dokploy Production)
+# PostgreSQL 16 - Central Database Server (Dokploy Production)
 # =============================================================================
 # Ports:
 #   - 5432: Direct PostgreSQL access (admin, migrations, replication)
