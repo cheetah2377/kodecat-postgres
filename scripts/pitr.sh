@@ -27,53 +27,8 @@ shift 2>/dev/null || true
 # ---------------------------------------------------------------------------
 # Configuration
 # ---------------------------------------------------------------------------
-PGBR_CONF="/tmp/pgbackrest.conf"
 STANZA="main"
 PG_DATA="${PGDATA:-/var/lib/postgresql/data/pgdata}"
-
-# ---------------------------------------------------------------------------
-# Generate pgBackRest config from environment variables
-# ---------------------------------------------------------------------------
-generate_config() {
-    CIPHER_TYPE="${PITR_CIPHER_TYPE:-aes-256-cbc}"
-    CIPHER_PASS="${PITR_CIPHER_PASS:-}"
-
-    cat > "$PGBR_CONF" <<EOF
-[${STANZA}]
-pg1-path=${PG_DATA}
-
-[global]
-repo1-type=s3
-repo1-s3-bucket=${S3_BUCKET}
-repo1-s3-endpoint=${S3_ENDPOINT}
-repo1-s3-region=${S3_REGION}
-repo1-s3-key=${S3_ACCESS_KEY}
-repo1-s3-key-secret=${S3_SECRET_KEY}
-repo1-s3-uri-style=path
-repo1-path=/pitr
-repo1-retention-full=${PITR_RETENTION_FULL:-2}
-repo1-retention-diff=${PITR_RETENTION_DIFF:-14}
-repo1-cipher-type=${CIPHER_TYPE}
-process-max=${PITR_PROCESS_MAX:-2}
-compress-type=zst
-compress-level=3
-log-level-console=info
-log-level-file=info
-EOF
-
-    # Add cipher passphrase if encryption is enabled
-    if [ "$CIPHER_TYPE" != "none" ]; then
-        if [ -z "$CIPHER_PASS" ]; then
-            echo "ERROR: PITR_CIPHER_PASS is required when encryption is enabled (PITR_CIPHER_TYPE=$CIPHER_TYPE)."
-            echo "Set PITR_CIPHER_PASS in your environment, or set PITR_CIPHER_TYPE=none to disable encryption."
-            exit 1
-        fi
-        echo "repo1-cipher-pass=${CIPHER_PASS}" >> "$PGBR_CONF"
-    fi
-
-    # Secure the config file (contains credentials)
-    chmod 600 "$PGBR_CONF"
-}
 
 # ---------------------------------------------------------------------------
 # Validation helpers
@@ -95,8 +50,8 @@ check_s3_config() {
 }
 
 pgbr() {
-    generate_config
-    pgbackrest --config="$PGBR_CONF" --stanza="$STANZA" "$@"
+    /scripts/_pitr_config.sh
+    pgbackrest --stanza="$STANZA" "$@"
 }
 
 psql_val() { psql -U "$POSTGRES_USER" -d postgres -t -A -c "$1" 2>/dev/null || echo ""; }
