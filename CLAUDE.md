@@ -98,3 +98,9 @@ docker exec $CONTAINER /scripts/s3.sh backup mydb
 - No `echo -e` or `local` keyword (POSIX compliance)
 - Named volume `postgres-data` persists database data
 - Network: `dokploy-network` (external)
+
+## Development & CI
+
+- **Makefile targets**: `make up`, `make test`, `make validate`, `make lint`
+- `tests/` — Validation and lint tests
+- `.github/workflows/validate.yml` — CI pipeline (runs on push/PR)

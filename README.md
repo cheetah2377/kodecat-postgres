@@ -508,6 +508,15 @@ docker exec $CONTAINER /scripts/maintenance.sh analyze-all
 docker exec $CONTAINER /scripts/dashboard.sh --watch
 ```
 
+## Development
+
+```bash
+make up        # Start services
+make test      # Run validation tests
+make validate  # Run full validation suite
+make lint      # Run linters
+```
+
 ## Troubleshooting
 
 ### High Memory Usage
