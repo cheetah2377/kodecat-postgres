@@ -1,0 +1,236 @@
+# =============================================================================
+# PostgreSQL 16 - Local Development
+# =============================================================================
+# Local dev with build directives, no deploy limits, all ports exposed.
+#
+# Usage:
+#   cp .env.example .env
+#   docker compose up -d --build
+# =============================================================================
+
+networks:
+  dokploy-network:
+    external: true
+
+volumes:
+  postgres-data:
+
+services:
+  postgres:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-devpassword}
+      POSTGRES_DB: ${POSTGRES_DB:-postgres}
+      PGDATA: /var/lib/postgresql/data/pgdata
+      TZ: Asia/Jakarta
+      POSTGRES_SSL: ${POSTGRES_SSL:-on}
+      PGHOST: localhost
+      PGPORT: "5432"
+      PGUSER: ${POSTGRES_USER:-postgres}
+      PGBOUNCER_HOST: pgbouncer
+      PGBOUNCER_PORT: "6432"
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:-}
+      REPLICATION_PASSWORD: ${REPLICATION_PASSWORD:-}
+      PGBOUNCER_PASSWORD: ${PGBOUNCER_PASSWORD:-}
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:-}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:-}
+      S3_BUCKET: ${S3_BUCKET:-kodemeio-dokploy}
+      S3_ENDPOINT: ${S3_ENDPOINT:-}
+      S3_REGION: ${S3_REGION:-}
+      PITR_ENABLED: ${PITR_ENABLED:-false}
+      PITR_RETENTION_FULL: ${PITR_RETENTION_FULL:-2}
+      PITR_RETENTION_DIFF: ${PITR_RETENTION_DIFF:-14}
+      PITR_PROCESS_MAX: ${PITR_PROCESS_MAX:-2}
+      PITR_CIPHER_TYPE: ${PITR_CIPHER_TYPE:-aes-256-cbc}
+      PITR_CIPHER_PASS: ${PITR_CIPHER_PASS:-}
+      BACKUP_ENABLED: ${BACKUP_ENABLED:-false}
+      BACKUP_SCHEDULE_HOURS: ${BACKUP_SCHEDULE_HOURS:-24}
+      BACKUP_DATABASES: ${BACKUP_DATABASES:-}
+      PITR_BACKUP_SCHEDULE_HOURS: ${PITR_BACKUP_SCHEDULE_HOURS:-24}
+      PITR_FULL_SCHEDULE_DAYS: ${PITR_FULL_SCHEDULE_DAYS:-7}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    networks:
+      - dokploy-network
+    command:
+      - postgres
+      - -c
+      - "listen_addresses=*"
+      - -c
+      - timezone=Asia/Jakarta
+      - -c
+      - log_timezone=Asia/Jakarta
+      - -c
+      - max_connections=${POSTGRES_MAX_CONNECTIONS:-100}
+      - -c
+      - shared_buffers=${POSTGRES_SHARED_BUFFERS:-256MB}
+      - -c
+      - effective_cache_size=${POSTGRES_CACHE_SIZE:-768MB}
+      - -c
+      - work_mem=${POSTGRES_WORK_MEM:-16MB}
+      - -c
+      - maintenance_work_mem=${POSTGRES_MAINTENANCE_WORK_MEM:-128MB}
+      - -c
+      - "huge_pages=try"
+      - -c
+      - "checkpoint_completion_target=0.9"
+      - -c
+      - wal_buffers=64MB
+      - -c
+      - "random_page_cost=1.1"
+      - -c
+      - "effective_io_concurrency=200"
+      - -c
+      - "log_line_prefix=%t [%p]: user=%u,db=%d,app=%a,client=%h"
+      - -c
+      - log_statement=ddl
+      - -c
+      - "log_min_duration_statement=1000"
+      - -c
+      - "log_connections=on"
+      - -c
+      - "log_disconnections=on"
+      - -c
+      - "log_lock_waits=on"
+      - -c
+      - "shared_preload_libraries=pg_stat_statements,auto_explain"
+      - -c
+      - "pg_stat_statements.track=all"
+      - -c
+      - "auto_explain.log_min_duration=5000"
+      - -c
+      - "auto_explain.log_analyze=on"
+      - -c
+      - wal_level=logical
+      - -c
+      - max_wal_senders=${MAX_WAL_SENDERS:-20}
+      - -c
+      - max_replication_slots=${MAX_REPLICATION_SLOTS:-20}
+      - -c
+      - max_logical_replication_workers=10
+      - -c
+      - max_sync_workers_per_subscription=4
+      - -c
+      - wal_keep_size=4GB
+      - -c
+      - max_wal_size=8GB
+      - -c
+      - min_wal_size=2GB
+      - -c
+      - max_slot_wal_keep_size=${MAX_SLOT_WAL_KEEP_SIZE:-10GB}
+      - -c
+      - wal_sender_timeout=60s
+      - -c
+      - wal_receiver_timeout=60s
+      - -c
+      - "log_replication_commands=on"
+      - -c
+      - "log_checkpoints=on"
+      - -c
+      - "track_commit_timestamp=on"
+      - -c
+      - "hot_standby=on"
+      - -c
+      - "hot_standby_feedback=on"
+      - -c
+      - archive_mode=on
+      - -c
+      - "archive_command=/scripts/_pitr_archive.sh %p %f"
+      - -c
+      - archive_timeout=300
+      - -c
+      - ssl=${POSTGRES_SSL:-on}
+      - -c
+      - "ssl_cert_file=/var/lib/postgresql/data/pgdata/server.crt"
+      - -c
+      - "ssl_key_file=/var/lib/postgresql/data/pgdata/server.key"
+      - -c
+      - password_encryption=scram-sha-256
+    stop_grace_period: 60s
+    shm_size: 2gb
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} && psql -U ${POSTGRES_USER:-postgres} -c 'SELECT 1' > /dev/null"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: 200m
+        max-file: "5"
+
+  postgres-exporter:
+    image: prometheuscommunity/postgres-exporter:v0.19.0
+    restart: unless-stopped
+    environment:
+      DATA_SOURCE_NAME: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-devpassword}@postgres:5432/${POSTGRES_DB:-postgres}?sslmode=prefer
+    ports:
+      - "${POSTGRES_EXPORTER_PORT:-9187}:9187"
+    networks:
+      - dokploy-network
+    depends_on:
+      postgres:
+        condition: service_healthy
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: 50m
+        max-file: "3"
+
+  pgbouncer:
+    image: edoburu/pgbouncer:v1.25.1-p0
+    restart: unless-stopped
+    environment:
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_USER: pgbouncer
+      DB_PASSWORD: ${PGBOUNCER_PASSWORD:-devpassword}
+      DB_NAME: "*"
+      AUTH_TYPE: scram-sha-256
+      AUTH_USER: pgbouncer
+      AUTH_QUERY: SELECT usename, passwd FROM pgbouncer.get_auth($1)
+      ADMIN_USERS: postgres,pgbouncer
+      POOL_MODE: transaction
+      DEFAULT_POOL_SIZE: ${PGBOUNCER_POOL_SIZE:-50}
+      MAX_CLIENT_CONN: ${PGBOUNCER_MAX_CLIENT_CONN:-500}
+      MIN_POOL_SIZE: "10"
+      RESERVE_POOL_SIZE: "10"
+      RESERVE_POOL_TIMEOUT: "3"
+      IGNORE_STARTUP_PARAMETERS: extra_float_digits
+      SERVER_RESET_QUERY: DISCARD ALL
+      SERVER_IDLE_TIMEOUT: "600"
+      SERVER_LIFETIME: "3600"
+      QUERY_TIMEOUT: "300"
+      CLIENT_IDLE_TIMEOUT: "0"
+      LISTEN_PORT: "6432"
+    ports:
+      - "${PGBOUNCER_PORT:-6432}:6432"
+    networks:
+      - dokploy-network
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -p 6432 || nc -z -w 2 127.0.0.1 6432"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: 50m
+        max-file: "3"

@@ -61,10 +61,8 @@ volumes:
 
 services:
   postgres:
-    # Build custom image with embedded scripts (survives Dokploy redeployments)
-    build:
-      context: .
-      dockerfile: docker/Dockerfile
+    image: ghcr.io/tgunawandev/kodemeio-postgres-16/postgres:latest
+    pull_policy: always
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-postgres}

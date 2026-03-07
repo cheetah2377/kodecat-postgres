@@ -1,0 +1,16 @@
+# =============================================================================
+# PostgreSQL 16 - Build Only
+# =============================================================================
+# Builds and tags images for GHCR. Used by CI/CD pipeline.
+#
+# Usage:
+#   docker compose -f docker-compose.build.yml build
+#   docker compose -f docker-compose.build.yml push
+# =============================================================================
+
+services:
+  postgres:
+    image: ghcr.io/tgunawandev/kodemeio-postgres-16/postgres:latest
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
