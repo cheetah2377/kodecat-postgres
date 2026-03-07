@@ -17,6 +17,11 @@ Production-ready PostgreSQL 16 + PostGIS Docker setup for Kodemeio platform. Dep
 - All scripts use `set -eu` (exit on error + unbound variable detection)
 - SQL injection prevention: `sql_escape()` for values, `sql_ident()` for identifiers, `validate_name()` for all CLI args (defined in `_lib.sh`)
 - `log_statement=ddl` (not `mod`) to avoid logging password hashes
+- pgAudit extension for session-level audit logging (DDL + role changes)
+- `pgaudit.log_parameter=off` to prevent sensitive parameter leakage
+- Table-level audit triggers via `audit.logged_actions` (JSONB old/new values)
+- CSV log output for structured log collection (`pg_log/` directory)
+- Audit schema protected: REVOKE ALL FROM PUBLIC on audit tables
 - Replication restricted to RFC1918 private networks (not `all`)
 - App user has LOGIN only (no CREATEDB privilege)
 - PGPASSWORD not exposed as container environment variable
@@ -64,6 +69,13 @@ All scripts in `scripts/` follow the pattern:
 Scripts source `_lib.sh` for shared helpers (`sql_escape`, `sql_ident`, `is_int`, `validate_name`).
 
 See [SCRIPTS.md](SCRIPTS.md) for a quick reference of all scripts and commands.
+
+## Audit Logging
+
+- **pgAudit** provides session-level audit via PostgreSQL log (DDL, role changes)
+- **audit.logged_actions** provides row-level change tracking (INSERT/UPDATE/DELETE)
+- CSV logs at `$PGDATA/pg_log/` for structured log shipping (Promtail/Filebeat)
+- Use `/scripts/audit.sh` for all audit management
 
 ## Common Operations
 

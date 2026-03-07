@@ -98,14 +98,39 @@ services:
       - "log_disconnections=on"
       - -c
       - "log_lock_waits=on"
+      # CSV logging for structured log collection (Promtail/Filebeat)
+      # Logs written outside PGDATA to avoid filling the data volume
       - -c
-      - "shared_preload_libraries=pg_stat_statements,auto_explain"
+      - "logging_collector=on"
+      - -c
+      - "log_destination=csvlog"
+      - -c
+      - "log_directory=/var/log/postgresql"
+      - -c
+      - "log_filename=postgresql-%Y-%m-%d.log"
+      - -c
+      - "log_rotation_age=1d"
+      - -c
+      - "log_rotation_size=100MB"
+      - -c
+      - "log_truncate_on_rotation=off"
+      - -c
+      - "shared_preload_libraries=pg_stat_statements,auto_explain,pgaudit"
       - -c
       - "pg_stat_statements.track=all"
       - -c
       - "auto_explain.log_min_duration=5000"
       - -c
       - "auto_explain.log_analyze=on"
+      # pgAudit - session audit logging
+      - -c
+      - "pgaudit.log=ddl,role"
+      - -c
+      - "pgaudit.log_catalog=off"
+      - -c
+      - "pgaudit.log_parameter=off"
+      - -c
+      - "pgaudit.log_statement_once=on"
       - -c
       - wal_level=logical
       - -c

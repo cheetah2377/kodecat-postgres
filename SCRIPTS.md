@@ -29,6 +29,7 @@ docker exec $CONTAINER /scripts/<script>.sh <command> [args]
 | `extensions.sh` | Extension management | `extensions.sh list`, `extensions.sh install-all mydb` |
 | `pgbouncer.sh` | PgBouncer monitoring | `pgbouncer.sh status`, `pgbouncer.sh pools` |
 | `replication.sh` | Replication status | `replication.sh status`, `replication.sh lag` |
+| `audit.sh` | Audit log management | `audit.sh status`, `audit.sh enable mydb public.users` |
 | `cdc.sh` | CDC/Debezium setup | `cdc.sh status`, `cdc.sh setup mydb` |
 
 ## Post-Deployment Checklist
@@ -224,6 +225,41 @@ docker exec $CONTAINER /scripts/pitr.sh check
 
 # List backups
 docker exec $CONTAINER /scripts/pitr.sh list
+```
+
+## Audit Logging
+
+```bash
+# Check audit status
+docker exec $CONTAINER /scripts/audit.sh status mydb
+
+# Show pgAudit configuration
+docker exec $CONTAINER /scripts/audit.sh pgaudit-config
+
+# Initialize audit schema (required before enabling triggers)
+docker exec $CONTAINER /scripts/audit.sh init mydb
+
+# Enable row-level audit on a table
+docker exec $CONTAINER /scripts/audit.sh enable mydb public.users
+docker exec $CONTAINER /scripts/audit.sh enable mydb public.orders
+
+# List audited tables
+docker exec $CONTAINER /scripts/audit.sh tables mydb
+
+# View recent audit log
+docker exec $CONTAINER /scripts/audit.sh log mydb 20
+
+# View audit log for specific table
+docker exec $CONTAINER /scripts/audit.sh log-table mydb public.users
+
+# Audit statistics
+docker exec $CONTAINER /scripts/audit.sh stats mydb
+
+# Disable audit on a table
+docker exec $CONTAINER /scripts/audit.sh disable mydb public.users
+
+# Purge old audit entries (default: 90 days)
+docker exec $CONTAINER /scripts/audit.sh purge mydb 180
 ```
 
 ## Replication & CDC

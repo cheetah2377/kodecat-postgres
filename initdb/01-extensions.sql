@@ -22,6 +22,9 @@ CREATE EXTENSION IF NOT EXISTS fuzzystrmatch;
 CREATE EXTENSION IF NOT EXISTS btree_gin;
 CREATE EXTENSION IF NOT EXISTS btree_gist;
 
+-- Audit Logging
+CREATE EXTENSION IF NOT EXISTS pgaudit;
+
 -- Utility
 CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
@@ -35,6 +38,7 @@ BEGIN
     RAISE NOTICE '  - postgis_topology (topology support)';
     RAISE NOTICE '  - pg_stat_statements (query monitoring)';
     RAISE NOTICE '  - pg_buffercache (cache monitoring)';
+    RAISE NOTICE '  - pgaudit (audit logging)';
     RAISE NOTICE '  - pg_trgm (trigram text search)';
     RAISE NOTICE '  - unaccent (accent-insensitive search)';
     RAISE NOTICE '  - fuzzystrmatch (fuzzy string matching)';
