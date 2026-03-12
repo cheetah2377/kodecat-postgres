@@ -3,6 +3,8 @@ name: Build
 on:
   push:
     branches: [main]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 
 env:
@@ -10,7 +12,109 @@ env:
   IMAGE_NAME: ${{ github.repository }}/postgres
 
 jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Validate docker-compose files
+        run: |
+          for f in docker-compose.prod.yml docker-compose.build.yml docker-compose.yml; do
+            if [ -f "$f" ]; then
+              docker compose -f "$f" --env-file .env.example config --quiet
+              echo "$f: valid"
+            fi
+          done
+
+      - name: Lint Dockerfiles
+        uses: hadolint/hadolint-action@v3.1.0
+        with:
+          dockerfile: docker/Dockerfile
+        if: hashFiles('docker/Dockerfile') != ''
+
+      - name: Validate shell scripts (syntax)
+        run: |
+          EXIT=0
+          for script in $(find scripts/ initdb/ -name "*.sh" -type f 2>/dev/null | sort); do
+            if sh -n "$script" 2>&1; then
+              echo "$script: OK"
+            else
+              echo "$script: FAIL"
+              EXIT=1
+            fi
+          done
+          exit $EXIT
+
+      - name: Lint shell scripts (shellcheck)
+        run: |
+          if ! command -v shellcheck >/dev/null 2>&1; then
+            sudo apt-get install -y shellcheck > /dev/null 2>&1
+          fi
+          EXIT=0
+          for script in $(find scripts/ -name "*.sh" -type f 2>/dev/null | sort); do
+            if shellcheck -S warning -s sh "$script"; then
+              echo "$script: OK"
+            else
+              echo "$script: WARNINGS"
+              EXIT=1
+            fi
+          done
+          exit $EXIT
+
+      - name: Check for hardcoded secrets
+        run: |
+          FOUND=0
+          if grep -rE "(password|secret|api_key|token).*=.*['\"][^'\"]{8,}['\"]" \
+            --include="*.sh" --include="*.yml" --include="*.yaml" --include="*.py" \
+            . 2>/dev/null | \
+            grep -v ".env.example" | grep -v ".gitignore" | grep -v "build.yml" | \
+            grep -v ".hadolint" | \
+            grep -v "CHANGE_ME" | grep -v "placeholder" | grep -v "example" | \
+            grep -v "node_modules" | grep -v ".venv"; then
+            echo "WARNING: Potential secrets found in code"
+            FOUND=1
+          fi
+          for envfile in .env .env.*; do
+            case "$envfile" in .env.example|.env.staging|.env.staging.*) continue ;; esac
+            if [ -f "$envfile" ]; then
+              if grep -E "^(PASSWORD|SECRET|KEY|TOKEN|.*_PASSWORD|.*_SECRET|.*_KEY)=.{8,}" "$envfile" 2>/dev/null | \
+                 grep -qv '<[^>]*>'; then
+                echo "ERROR: $envfile contains credentials and should not be committed"
+                FOUND=1
+              fi
+            fi
+          done
+          if [ "$FOUND" -eq 0 ]; then
+            echo "No hardcoded secrets detected"
+          else
+            exit 1
+          fi
+
+      - name: Validate env example completeness
+        run: |
+          if [ -f .env.example ]; then
+            echo ".env.example exists with $(wc -l < .env.example) lines"
+            MISSING=0
+            for compose in docker-compose.prod.yml docker-compose.build.yml; do
+              if [ -f "$compose" ]; then
+                for var in $(grep -oP '\$\{(\w+)\}' "$compose" | sed 's/[${}]//g' | sort -u); do
+                  if ! grep -q "^${var}=" .env.example 2>/dev/null && \
+                     ! grep -q "^#.*${var}=" .env.example 2>/dev/null; then
+                    echo "WARNING: $var referenced in $compose but not in .env.example"
+                    MISSING=$((MISSING+1))
+                  fi
+                done
+              fi
+            done
+            if [ "$MISSING" -eq 0 ]; then
+              echo "All compose variables documented in .env.example"
+            fi
+          fi
+
   build:
+    needs: validate
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     permissions:
       contents: read
