@@ -5,7 +5,7 @@ set -eu
 . /scripts/_lib.sh
 
 CMD="${1:-summary}"
-ARG="$2"
+ARG="${2:-}"
 
 psql_cmd() { psql -U "$POSTGRES_USER" -d postgres -c "$1"; }
 

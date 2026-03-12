@@ -5,9 +5,9 @@ set -eu
 . /scripts/_lib.sh
 
 CMD="${1:-list}"
-USER="$2"
-ARG3="$3"
-ARG4="$4"
+USER="${2:-}"
+ARG3="${3:-}"
+ARG4="${4:-}"
 
 psql_cmd() { psql -U "$POSTGRES_USER" -d postgres -c "$1"; }
 psql_exec() { psql -U "$POSTGRES_USER" -d postgres -t -A -c "$1"; }

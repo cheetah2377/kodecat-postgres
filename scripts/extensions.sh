@@ -44,7 +44,7 @@ LIMIT 30;"
 ;;
 
 install)
-EXT="$2"
+EXT="${2:-}"
 TARGET_DB="${3:-$POSTGRES_DB}"
 if [ -z "$EXT" ]; then
     echo "Usage: $0 install <extension> [database]"

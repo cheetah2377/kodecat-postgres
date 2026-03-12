@@ -8,7 +8,7 @@ set -eu
 
 CMD="${1:-status}"
 DB="${2:-$POSTGRES_DB}"
-ARG3="$3"
+ARG3="${3:-}"
 
 psql_cmd() { psql -U "$POSTGRES_USER" -d "$1" -c "$2"; }
 psql_exec() { psql -U "$POSTGRES_USER" -d "$1" -t -A -c "$2" 2>/dev/null; }

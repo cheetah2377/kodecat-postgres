@@ -5,8 +5,8 @@ set -eu
 . /scripts/_lib.sh
 
 CMD="${1:-help}"
-DB="$2"
-FILE="$3"
+DB="${2:-}"
+FILE="${3:-}"
 
 case "$CMD" in
 dump)

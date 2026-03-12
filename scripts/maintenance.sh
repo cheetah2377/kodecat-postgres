@@ -6,7 +6,7 @@ set -eu
 
 CMD="${1:-status}"
 DB="${2:-$POSTGRES_DB}"
-TABLE="$3"
+TABLE="${3:-}"
 
 psql_cmd() { psql -U "$POSTGRES_USER" -d "$DB" -c "$1"; }
 psql_exec() { psql -U "$POSTGRES_USER" -d "$DB" -t -A -c "$1"; }

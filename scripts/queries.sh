@@ -16,7 +16,7 @@ done
 
 CMD="${1:-active}"
 case "$CMD" in --watch*) CMD="active" ;; esac
-ARG="$2"
+ARG="${2:-}"
 case "$ARG" in --watch*) ARG="" ;; esac
 
 psql_cmd() { psql -U "$POSTGRES_USER" -d postgres -c "$1"; }

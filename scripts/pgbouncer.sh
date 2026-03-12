@@ -130,7 +130,7 @@ echo "Configuration reloaded."
 ;;
 
 pause)
-DB="$2"
+DB="${2:-}"
 if [ -n "$DB" ]; then
     echo "Pausing database '$DB'..."
     pgb_cmd "PAUSE $DB;"
@@ -142,7 +142,7 @@ echo "Paused."
 ;;
 
 resume)
-DB="$2"
+DB="${2:-}"
 if [ -n "$DB" ]; then
     echo "Resuming database '$DB'..."
     pgb_cmd "RESUME $DB;"
@@ -154,7 +154,7 @@ echo "Resumed."
 ;;
 
 kill)
-DB="$2"
+DB="${2:-}"
 if [ -z "$DB" ]; then
     echo "Usage: $0 kill <database>"
     exit 1

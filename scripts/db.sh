@@ -17,7 +17,7 @@ done
 # Remove --watch from arguments
 CMD="${1:-list}"
 case "$CMD" in --watch*) CMD="list" ;; esac
-NAME="$2"
+NAME="${2:-}"
 case "$NAME" in --watch*) NAME="" ;; esac
 
 psql_cmd() { psql -U "$POSTGRES_USER" -d postgres -c "$1"; }

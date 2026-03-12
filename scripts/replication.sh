@@ -144,7 +144,7 @@ ORDER BY backend_start;"
 ;;
 
 create-slot)
-SLOT_NAME="$2"
+SLOT_NAME="${2:-}"
 if [ -z "$SLOT_NAME" ]; then
     echo "Usage: $0 create-slot <slot_name>"
     exit 1
@@ -156,7 +156,7 @@ echo "Slot created."
 ;;
 
 drop-slot)
-SLOT_NAME="$2"
+SLOT_NAME="${2:-}"
 if [ -z "$SLOT_NAME" ]; then
     echo "Usage: $0 drop-slot <slot_name>"
     exit 1
