@@ -25,6 +25,9 @@ CREATE EXTENSION IF NOT EXISTS btree_gist;
 -- Audit Logging
 CREATE EXTENSION IF NOT EXISTS pgaudit;
 
+-- Full-Text Search (Groonga-based, used by Zulip)
+CREATE EXTENSION IF NOT EXISTS pgroonga;
+
 -- Utility
 CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
@@ -46,5 +49,6 @@ BEGIN
     RAISE NOTICE '  - btree_gist (GiST index support)';
     RAISE NOTICE '  - uuid-ossp (UUID generation)';
     RAISE NOTICE '  - pgcrypto (cryptographic functions)';
+    RAISE NOTICE '  - pgroonga (full-text search via Groonga)';
     RAISE NOTICE '  - citext (case-insensitive text)';
 END $$;

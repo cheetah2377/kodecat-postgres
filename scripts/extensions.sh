@@ -11,7 +11,7 @@ psql_cmd() { psql -U "$POSTGRES_USER" -d "$1" -c "$2"; }
 psql_exec() { psql -U "$POSTGRES_USER" -d "$1" -t -A -c "$2"; }
 
 # Standard extensions to install
-EXTENSIONS="postgis postgis_topology pg_stat_statements pg_buffercache pgaudit pg_trgm unaccent fuzzystrmatch btree_gin btree_gist uuid-ossp pgcrypto citext"
+EXTENSIONS="postgis postgis_topology pg_stat_statements pg_buffercache pgaudit pgroonga pg_trgm unaccent fuzzystrmatch btree_gin btree_gist uuid-ossp pgcrypto citext"
 
 case "$CMD" in
 list)
