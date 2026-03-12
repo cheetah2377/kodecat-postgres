@@ -18,6 +18,7 @@ if [ -z "$APP_PASS" ]; then
 fi
 SAFE_PASS=$(sql_escape "$APP_PASS")
 SAFE_USER=$(sql_ident "$APP_USER")
+SAFE_DB=$(sql_ident "${POSTGRES_DB:-postgres}")
 
 psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" <<SQL
 -- Create app role if not exists
@@ -33,7 +34,7 @@ BEGIN
 END \$\$;
 
 -- Grant connect to default database
-GRANT CONNECT ON DATABASE ${POSTGRES_DB:-postgres} TO "${SAFE_USER}";
+GRANT CONNECT ON DATABASE "${SAFE_DB}" TO "${SAFE_USER}";
 
 DO \$\$
 BEGIN

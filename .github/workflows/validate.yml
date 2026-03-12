@@ -68,11 +68,12 @@ jobs:
             echo "WARNING: Potential secrets found in code"
             FOUND=1
           fi
-          # Check for .env files with real credentials (KEY=value without placeholders)
+          # Check for .env files with real credentials (exclude angle-bracket placeholders)
           for envfile in .env .env.*; do
             case "$envfile" in .env.example) continue ;; esac
             if [ -f "$envfile" ]; then
-              if grep -qE "^(PASSWORD|SECRET|KEY|TOKEN|.*_PASSWORD|.*_SECRET|.*_KEY)=.{8,}" "$envfile" 2>/dev/null; then
+              if grep -E "^(PASSWORD|SECRET|KEY|TOKEN|.*_PASSWORD|.*_SECRET|.*_KEY)=.{8,}" "$envfile" 2>/dev/null | \
+                 grep -qv '<[^>]*>'; then
                 echo "ERROR: $envfile contains credentials and should not be committed"
                 FOUND=1
               fi
@@ -80,6 +81,8 @@ jobs:
           done
           if [ "$FOUND" -eq 0 ]; then
             echo "No hardcoded secrets detected"
+          else
+            exit 1
           fi
 
       - name: Validate env example completeness

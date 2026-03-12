@@ -97,9 +97,10 @@ scheduler_loop() {
     PITR_FULL_INTERVAL_SECS=$((PITR_FULL_SCHEDULE_DAYS * 86400))
 
     NOW=$(date +%s)
-    LAST_S3=$NOW
-    LAST_PITR_DIFF=$NOW
-    LAST_PITR_FULL=$NOW
+    # Grace period: run first backup 5 min after start (not immediately)
+    LAST_S3=$((NOW - S3_INTERVAL_SECS + 300))
+    LAST_PITR_DIFF=$((NOW - PITR_DIFF_INTERVAL_SECS + 300))
+    LAST_PITR_FULL=$((NOW - PITR_FULL_INTERVAL_SECS + 300))
 
     while true; do
         NOW=$(date +%s)
