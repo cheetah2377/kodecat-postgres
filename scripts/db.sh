@@ -23,7 +23,8 @@ case "$NAME" in --watch*) NAME="" ;; esac
 psql_cmd() { psql -U "$POSTGRES_USER" -d postgres -c "$1"; }
 psql_exec() { psql -U "$POSTGRES_USER" -d postgres -t -A -c "$1"; }
 
-# Main function
+# Main function (uses global CMD/NAME vars, not positional args)
+# shellcheck disable=SC2120
 run_command() {
 case "$CMD" in
 list)
