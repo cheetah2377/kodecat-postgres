@@ -1,0 +1,9 @@
+---
+# Hadolint configuration for kodemeio-postgres-16
+# These rules are intentionally ignored for this project:
+#   DL3003: We use 'cd' inside RUN chains (not standalone)
+#   DL3018: We don't pin apk versions — Alpine repos move fast,
+#           pinning causes stale builds. The base image pin handles reproducibility.
+ignored:
+  - DL3003
+  - DL3018

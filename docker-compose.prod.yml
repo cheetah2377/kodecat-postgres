@@ -275,6 +275,42 @@ services:
           cpus: '1'
           memory: 4G
 
+  # ---------------------------------------------------------------------------
+  # Postgres Init - Idempotent service database provisioning
+  # ---------------------------------------------------------------------------
+  # Runs on every deploy: creates databases, users, extensions, and grants
+  # from SERVICE_DATABASES env var. Exits after completion.
+  # ---------------------------------------------------------------------------
+  postgres-init:
+    image: ghcr.io/tgunawandev/kodemeio-postgres-16/postgres:latest
+    pull_policy: always
+    restart: "no"
+    networks:
+      - dokploy-network
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      PGHOST: postgres
+      PGPORT: "5432"
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      SERVICE_DATABASES: ${SERVICE_DATABASES:-}
+      PGBOUNCER_PASSWORD: ${PGBOUNCER_PASSWORD:-}
+    command: ["/scripts/provision.sh"]
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+    deploy:
+      resources:
+        limits:
+          cpus: '0.25'
+          memory: 128M
+
   postgres-exporter:
     image: prometheuscommunity/postgres-exporter:v0.19.0
     restart: unless-stopped
