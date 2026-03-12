@@ -9,7 +9,11 @@ set -eu
 
 . /scripts/_lib.sh
 
-PGB_PASS="${PGBOUNCER_PASSWORD:-changeme_pgbouncer}"
+PGB_PASS="${PGBOUNCER_PASSWORD:-}"
+if [ -z "$PGB_PASS" ]; then
+    echo "WARNING: PGBOUNCER_PASSWORD not set. Using insecure default. Change it immediately!"
+    PGB_PASS="changeme_pgbouncer"
+fi
 SAFE_PASS=$(sql_escape "$PGB_PASS")
 
 psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" <<SQL

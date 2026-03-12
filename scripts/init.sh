@@ -46,7 +46,7 @@ for f in $INIT_FILES; do
     printf '%s\n' "Running: $filename"
     case "$f" in
         *.sql)
-            if psql -U "$DB_USER" -d "$DB_NAME" -f "$f" 2>&1; then
+            if psql -v ON_ERROR_STOP=1 -U "$DB_USER" -d "$DB_NAME" -f "$f" 2>&1; then
                 printf '%s\n' "  [OK] $filename completed"
             else
                 printf '%s\n' "  [FAIL] $filename failed"

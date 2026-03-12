@@ -56,12 +56,12 @@ test:
 	@echo "Running validation..."
 	@$(COMPOSE) config --quiet && echo "Compose: OK"
 	@for s in scripts/*.sh docker/*.sh initdb/*.sh; do \
-		if [ -f "$$s" ]; then bash -n "$$s" && echo "$$s: OK"; fi; \
+		if [ -f "$$s" ]; then sh -n "$$s" && echo "$$s: OK"; fi; \
 	done
 
 lint:
 	@ERRORS=0; for s in scripts/*.sh docker/*.sh initdb/*.sh; do \
-		if [ -f "$$s" ]; then bash -n "$$s" || ERRORS=1; fi; \
+		if [ -f "$$s" ]; then sh -n "$$s" || ERRORS=1; fi; \
 	done; \
 	if [ "$$ERRORS" -eq 0 ]; then echo "All scripts: syntax OK"; fi
 

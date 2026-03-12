@@ -34,7 +34,7 @@ PG_DATA="${PGDATA:-/var/lib/postgresql/data/pgdata}"
 # Validation helpers
 # ---------------------------------------------------------------------------
 check_pitr_enabled() {
-    if [ "${PITR_ENABLED}" != "true" ]; then
+    if [ "${PITR_ENABLED:-false}" != "true" ]; then
         echo "ERROR: PITR is not enabled."
         echo "Set PITR_ENABLED=true in your environment to enable PITR."
         exit 1
@@ -42,7 +42,7 @@ check_pitr_enabled() {
 }
 
 check_s3_config() {
-    if [ -z "$S3_ACCESS_KEY" ] || [ -z "$S3_SECRET_KEY" ] || [ -z "$S3_BUCKET" ] || [ -z "$S3_ENDPOINT" ]; then
+    if [ -z "${S3_ACCESS_KEY:-}" ] || [ -z "${S3_SECRET_KEY:-}" ] || [ -z "${S3_BUCKET:-}" ] || [ -z "${S3_ENDPOINT:-}" ]; then
         echo "ERROR: S3 environment variables not configured."
         echo "Required: S3_ACCESS_KEY, S3_SECRET_KEY, S3_BUCKET, S3_ENDPOINT"
         exit 1
@@ -69,7 +69,7 @@ status)
     echo ""
 
     # PITR enabled?
-    if [ "${PITR_ENABLED}" = "true" ]; then
+    if [ "${PITR_ENABLED:-false}" = "true" ]; then
         echo "  PITR Enabled:     YES"
     else
         echo "  PITR Enabled:     NO (set PITR_ENABLED=true to enable)"
@@ -245,9 +245,9 @@ restore)
 
     echo "Restoring from backup..."
     if [ "$TARGET_TIME" = "latest" ]; then
-        pgbr restore --delta --link-all "$@"
+        pgbr restore --delta --link-all
     else
-        pgbr restore --delta --link-all --type=time --target="$TARGET_TIME" "$@"
+        pgbr restore --delta --link-all --type=time --target="$TARGET_TIME"
     fi
 
     # Set up restore_command for WAL replay
@@ -294,7 +294,7 @@ wal-status)
     echo "══════════════════════════════════════════════"
     echo ""
 
-    if [ "${PITR_ENABLED}" != "true" ]; then
+    if [ "${PITR_ENABLED:-false}" != "true" ]; then
         echo "  PITR Enabled: NO (archive_command is a no-op)"
         echo ""
     fi

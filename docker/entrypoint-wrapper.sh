@@ -2,19 +2,25 @@
 # =============================================================================
 # Entrypoint wrapper: runs pre-start tasks then delegates to PostgreSQL
 # =============================================================================
-set -e
+set -eu
 
 # Generate self-signed SSL certificates if needed
-/scripts/_ssl_setup.sh 2>/dev/null || true
+if ! /scripts/_ssl_setup.sh; then
+    echo "WARNING: SSL setup failed (non-fatal, continuing startup)"
+fi
 
 # Generate pgBackRest config if PITR enabled
 if [ "${PITR_ENABLED:-false}" = "true" ]; then
-    /scripts/_pitr_config.sh 2>/dev/null || true
+    if ! /scripts/_pitr_config.sh; then
+        echo "WARNING: pgBackRest config generation failed"
+    fi
 fi
 
 # Start backup scheduler in background if enabled
 if [ "${BACKUP_ENABLED:-false}" = "true" ]; then
-    /scripts/cron-backup.sh start 2>/dev/null || true
+    if ! /scripts/cron-backup.sh start; then
+        echo "WARNING: Backup scheduler failed to start"
+    fi
 fi
 
 # Delegate to the official PostgreSQL entrypoint

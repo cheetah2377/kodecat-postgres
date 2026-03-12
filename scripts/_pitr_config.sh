@@ -23,6 +23,15 @@ PGBR_CONF="/etc/pgbackrest/pgbackrest.conf"
 CIPHER_TYPE="${PITR_CIPHER_TYPE:-aes-256-cbc}"
 CIPHER_PASS="${PITR_CIPHER_PASS:-}"
 
+# Validate required S3 variables
+for var in S3_BUCKET S3_ENDPOINT S3_ACCESS_KEY S3_SECRET_KEY; do
+    eval val="\${${var}:-}"
+    if [ -z "$val" ]; then
+        echo "ERROR: $var is required when PITR is enabled but is empty or not set."
+        exit 1
+    fi
+done
+
 mkdir -p /etc/pgbackrest
 chown postgres:postgres /etc/pgbackrest 2>/dev/null || true
 

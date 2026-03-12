@@ -62,7 +62,7 @@ run_s3_backups() {
 }
 
 run_pitr_diff() {
-    if [ "${PITR_ENABLED}" != "true" ]; then
+    if [ "${PITR_ENABLED:-false}" != "true" ]; then
         return 0
     fi
     log_msg "PITR differential backup"
@@ -74,7 +74,7 @@ run_pitr_diff() {
 }
 
 run_pitr_full() {
-    if [ "${PITR_ENABLED}" != "true" ]; then
+    if [ "${PITR_ENABLED:-false}" != "true" ]; then
         return 0
     fi
     log_msg "PITR full backup"
@@ -96,9 +96,10 @@ scheduler_loop() {
     PITR_DIFF_INTERVAL_SECS=$((PITR_BACKUP_SCHEDULE_HOURS * 3600))
     PITR_FULL_INTERVAL_SECS=$((PITR_FULL_SCHEDULE_DAYS * 86400))
 
-    LAST_S3=0
-    LAST_PITR_DIFF=0
-    LAST_PITR_FULL=0
+    NOW=$(date +%s)
+    LAST_S3=$NOW
+    LAST_PITR_DIFF=$NOW
+    LAST_PITR_FULL=$NOW
 
     while true; do
         NOW=$(date +%s)

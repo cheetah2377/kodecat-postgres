@@ -19,7 +19,7 @@ PROJECT_DIR="${BATS_TEST_DIRNAME}/.."
 
 @test ".env.example documents all compose variables" {
   # Extract variable references from compose file
-  VARS=$(grep -oP '\$\{(\w+)' "${PROJECT_DIR}/docker-compose.prod.yml" | sed 's/\${//' | sort -u)
+  VARS=$(grep -oE '\$\{[A-Za-z_][A-Za-z0-9_]*' "${PROJECT_DIR}/docker-compose.prod.yml" | sed 's/\${//' | sort -u)
   MISSING=0
   for var in $VARS; do
     if ! grep -q "^${var}=" "${PROJECT_DIR}/.env.example" && \

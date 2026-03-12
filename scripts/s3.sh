@@ -9,7 +9,7 @@ CMD="${1:-help}"
 
 # ---------------------------------------------------------------------------
 # S3 configuration (from environment variables)
-# Use rclone environment variables to avoid credentials in process list
+# Use rclone env vars to keep credentials out of process list (ps)
 # ---------------------------------------------------------------------------
 S3_ACCESS_KEY="${S3_ACCESS_KEY:-}"
 S3_SECRET_KEY="${S3_SECRET_KEY:-}"
@@ -17,7 +17,15 @@ S3_BUCKET="${S3_BUCKET:-}"
 S3_ENDPOINT="${S3_ENDPOINT:-}"
 S3_REGION="${S3_REGION:-}"
 
-REMOTE=":s3,provider=Other,access_key_id=${S3_ACCESS_KEY},secret_access_key=${S3_SECRET_KEY},endpoint=https://${S3_ENDPOINT},region=${S3_REGION},no_check_bucket=true:${S3_BUCKET}"
+# Export rclone env vars so credentials don't appear in command-line args
+export RCLONE_S3_ACCESS_KEY_ID="$S3_ACCESS_KEY"
+export RCLONE_S3_SECRET_ACCESS_KEY="$S3_SECRET_KEY"
+export RCLONE_S3_ENDPOINT="https://${S3_ENDPOINT}"
+export RCLONE_S3_REGION="$S3_REGION"
+export RCLONE_S3_PROVIDER="Other"
+export RCLONE_S3_NO_CHECK_BUCKET="true"
+
+REMOTE=":s3:${S3_BUCKET}"
 
 check_s3_config() {
     if [ -z "$S3_ACCESS_KEY" ] || [ -z "$S3_SECRET_KEY" ] || [ -z "$S3_BUCKET" ] || [ -z "$S3_ENDPOINT" ]; then
@@ -33,23 +41,24 @@ reassign_ownership() {
     TARGET_DB="$2"
     validate_name "$TARGET_OWNER"
     validate_name "$TARGET_DB"
-    SAFE_OWNER=$(sql_ident "$TARGET_OWNER")
+    SAFE_OWNER=$(sql_escape "$TARGET_OWNER")
+    SAFE_OWNER_IDENT=$(sql_ident "$TARGET_OWNER")
     psql -U "$POSTGRES_USER" -d "$TARGET_DB" <<SQL
 DO \$\$
 DECLARE r RECORD;
 BEGIN
     FOR r IN SELECT tablename FROM pg_tables WHERE schemaname = 'public' LOOP
-        EXECUTE 'ALTER TABLE public.' || quote_ident(r.tablename) || ' OWNER TO ' || quote_ident('${SAFE_OWNER}');
+        EXECUTE 'ALTER TABLE public.' || quote_ident(r.tablename) || ' OWNER TO "${SAFE_OWNER_IDENT}"';
     END LOOP;
     FOR r IN SELECT sequence_name FROM information_schema.sequences WHERE sequence_schema = 'public' LOOP
-        EXECUTE 'ALTER SEQUENCE public.' || quote_ident(r.sequence_name) || ' OWNER TO ' || quote_ident('${SAFE_OWNER}');
+        EXECUTE 'ALTER SEQUENCE public.' || quote_ident(r.sequence_name) || ' OWNER TO "${SAFE_OWNER_IDENT}"';
     END LOOP;
     FOR r IN SELECT viewname FROM pg_views WHERE schemaname = 'public' LOOP
-        EXECUTE 'ALTER VIEW public.' || quote_ident(r.viewname) || ' OWNER TO ' || quote_ident('${SAFE_OWNER}');
+        EXECUTE 'ALTER VIEW public.' || quote_ident(r.viewname) || ' OWNER TO "${SAFE_OWNER_IDENT}"';
     END LOOP;
 END\$\$;
 SQL
-    psql -U "$POSTGRES_USER" -d "$TARGET_DB" -c "ALTER SCHEMA public OWNER TO \"${SAFE_OWNER}\";"
+    psql -U "$POSTGRES_USER" -d "$TARGET_DB" -c "ALTER SCHEMA public OWNER TO \"${SAFE_OWNER_IDENT}\";"
 }
 
 # ---------------------------------------------------------------------------

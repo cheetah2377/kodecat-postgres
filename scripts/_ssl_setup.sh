@@ -35,7 +35,9 @@ fi
 echo "Generating self-signed SSL certificate..."
 
 openssl req -new -x509 -days 3650 -nodes \
+    -newkey rsa:4096 \
     -subj "/CN=postgres/O=kodemeio" \
+    -addext "subjectAltName=DNS:postgres,DNS:localhost,IP:127.0.0.1" \
     -keyout "$KEY_FILE" \
     -out "$CERT_FILE" \
     > /dev/null 2>&1

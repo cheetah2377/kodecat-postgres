@@ -9,7 +9,11 @@ set -eu
 
 . /scripts/_lib.sh
 
-REPL_PASS="${REPLICATION_PASSWORD:-changeme_replicator}"
+REPL_PASS="${REPLICATION_PASSWORD:-}"
+if [ -z "$REPL_PASS" ]; then
+    echo "WARNING: REPLICATION_PASSWORD not set. Using insecure default. Change it immediately!"
+    REPL_PASS="changeme_replicator"
+fi
 SAFE_PASS=$(sql_escape "$REPL_PASS")
 
 # Create replicator role for streaming replication (if not exists)

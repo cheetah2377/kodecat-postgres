@@ -55,7 +55,7 @@ services:
     networks:
       - dokploy-network
     entrypoint:
-      - bash
+      - sh
       - -c
       - |
         set -e
@@ -121,12 +121,14 @@ services:
             -c "wal_buffers=64MB" \
             -c "random_page_cost=1.1" \
             -c "effective_io_concurrency=200" \
-            -c "shared_preload_libraries=pg_stat_statements,pgaudit" \
+            -c "shared_preload_libraries=pg_stat_statements,auto_explain,pgaudit" \
             -c "pg_stat_statements.track=all" \
             -c "pgaudit.log=ddl,role" \
             -c "pgaudit.log_catalog=off" \
             -c "pgaudit.log_parameter=off" \
             -c "pgaudit.log_statement_once=on" \
+            -c "auto_explain.log_min_duration=5000" \
+            -c "auto_explain.log_analyze=on" \
             -c "log_line_prefix=%t [%p]: user=%u,db=%d,app=%a,client=%h" \
             -c "log_min_duration_statement=1000" \
             -c "log_connections=on" \
@@ -201,6 +203,7 @@ services:
       AUTH_TYPE: scram-sha-256
       AUTH_USER: pgbouncer
       AUTH_QUERY: SELECT usename, passwd FROM pgbouncer.get_auth($1)
+      AUTH_DBNAME: postgres
       ADMIN_USERS: postgres,pgbouncer
       POOL_MODE: transaction
       DEFAULT_POOL_SIZE: ${PGBOUNCER_POOL_SIZE:-50}

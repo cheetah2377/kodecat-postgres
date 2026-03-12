@@ -33,6 +33,7 @@ services:
       PGUSER: ${POSTGRES_USER:-postgres}
       PGBOUNCER_HOST: pgbouncer
       PGBOUNCER_PORT: "6432"
+      APP_DB_USER: ${APP_DB_USER:-app}
       APP_DB_PASSWORD: ${APP_DB_PASSWORD:-}
       REPLICATION_PASSWORD: ${REPLICATION_PASSWORD:-}
       PGBOUNCER_PASSWORD: ${PGBOUNCER_PASSWORD:-}
@@ -225,6 +226,7 @@ services:
       AUTH_TYPE: scram-sha-256
       AUTH_USER: pgbouncer
       AUTH_QUERY: SELECT usename, passwd FROM pgbouncer.get_auth($1)
+      AUTH_DBNAME: postgres
       ADMIN_USERS: postgres,pgbouncer
       POOL_MODE: transaction
       DEFAULT_POOL_SIZE: ${PGBOUNCER_POOL_SIZE:-50}

@@ -81,6 +81,7 @@ services:
       PGBOUNCER_HOST: pgbouncer
       PGBOUNCER_PORT: "6432"
       # For init.sh to set user passwords
+      APP_DB_USER: ${APP_DB_USER:-app}
       APP_DB_PASSWORD: ${APP_DB_PASSWORD:-}
       REPLICATION_PASSWORD: ${REPLICATION_PASSWORD:-}
       PGBOUNCER_PASSWORD: ${PGBOUNCER_PASSWORD:-}
@@ -315,6 +316,7 @@ services:
       AUTH_TYPE: scram-sha-256
       AUTH_USER: pgbouncer
       AUTH_QUERY: SELECT usename, passwd FROM pgbouncer.get_auth($1)
+      AUTH_DBNAME: postgres
       # Admin users for PgBouncer admin console
       ADMIN_USERS: postgres,pgbouncer
       # Pool settings

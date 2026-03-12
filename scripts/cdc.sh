@@ -68,9 +68,12 @@ if [ -z "$TABLE" ]; then
     echo "Setting REPLICA IDENTITY FULL for ALL user tables in '$DB'..."
     TABLES=$(psql_exec "$DB" "SELECT schemaname || '.' || relname FROM pg_stat_user_tables;")
     for tbl in $TABLES; do
-        SAFE_TBL_IDENT=$(sql_ident "$tbl")
+        schema_part="${tbl%%.*}"
+        table_part="${tbl#*.}"
+        SAFE_SCHEMA=$(sql_ident "$schema_part")
+        SAFE_TABLE=$(sql_ident "$table_part")
         echo -n "  $tbl... "
-        psql_exec "$DB" "ALTER TABLE \"$SAFE_TBL_IDENT\" REPLICA IDENTITY FULL;" 2>/dev/null && echo "OK" || echo "SKIP"
+        psql_exec "$DB" "ALTER TABLE \"$SAFE_SCHEMA\".\"$SAFE_TABLE\" REPLICA IDENTITY FULL;" 2>/dev/null && echo "OK" || echo "SKIP"
     done
     echo "Done."
 else

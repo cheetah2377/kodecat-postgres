@@ -10,7 +10,12 @@ set -eu
 . /scripts/_lib.sh
 
 APP_USER="${APP_DB_USER:-app}"
-APP_PASS="${APP_DB_PASSWORD:-changeme_app}"
+validate_name "$APP_USER"
+APP_PASS="${APP_DB_PASSWORD:-}"
+if [ -z "$APP_PASS" ]; then
+    echo "WARNING: APP_DB_PASSWORD not set. Using insecure default. Change it immediately!"
+    APP_PASS="changeme_app"
+fi
 SAFE_PASS=$(sql_escape "$APP_PASS")
 SAFE_USER=$(sql_ident "$APP_USER")
 
@@ -28,7 +33,7 @@ BEGIN
 END \$\$;
 
 -- Grant connect to default database
-GRANT CONNECT ON DATABASE postgres TO "${SAFE_USER}";
+GRANT CONNECT ON DATABASE ${POSTGRES_DB:-postgres} TO "${SAFE_USER}";
 
 DO \$\$
 BEGIN

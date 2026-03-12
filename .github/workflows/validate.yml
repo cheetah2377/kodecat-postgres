@@ -25,7 +25,7 @@ jobs:
         with:
           dockerfile: docker/Dockerfile
         if: hashFiles('docker/Dockerfile') != ''
-        continue-on-error: true
+        continue-on-error: false
 
       - name: Validate shell scripts
         run: |
@@ -40,20 +40,25 @@ jobs:
           fi
           # Syntax check
           for script in $(find scripts/ -name "*.sh" 2>/dev/null); do
-            bash -n "$script"
+            sh -n "$script"
             echo "$script syntax OK"
           done
 
       - name: Validate SQL init scripts
         run: |
-          for sql in initdb/*.sh; do
-            bash -n "$sql"
-            echo "$sql syntax OK"
+          for f in initdb/*.sh initdb/*.sql; do
+            if [ -f "$f" ]; then
+              case "$f" in
+                *.sh) sh -n "$f" && echo "$f syntax OK" ;;
+                *.sql) echo "$f is SQL (skipping shell syntax check)" ;;
+              esac
+            fi
           done
 
       - name: Check for hardcoded secrets
         run: |
           FOUND=0
+          # Check for secrets in code files
           if grep -rE "(password|secret|api_key|token).*=.*['\"][^'\"]{8,}['\"]" \
             --include="*.sh" --include="*.yml" --include="*.yaml" --include="*.py" \
             . 2>/dev/null | \
@@ -63,6 +68,16 @@ jobs:
             echo "WARNING: Potential secrets found in code"
             FOUND=1
           fi
+          # Check for .env files with real credentials (KEY=value without placeholders)
+          for envfile in .env .env.*; do
+            case "$envfile" in .env.example) continue ;; esac
+            if [ -f "$envfile" ]; then
+              if grep -qE "^(PASSWORD|SECRET|KEY|TOKEN|.*_PASSWORD|.*_SECRET|.*_KEY)=.{8,}" "$envfile" 2>/dev/null; then
+                echo "ERROR: $envfile contains credentials and should not be committed"
+                FOUND=1
+              fi
+            fi
+          done
           if [ "$FOUND" -eq 0 ]; then
             echo "No hardcoded secrets detected"
           fi
