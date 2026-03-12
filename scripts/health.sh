@@ -5,7 +5,7 @@ set -eu
 . /scripts/_lib.sh
 
 JSON_OUTPUT=false
-[ "$1" = "--json" ] && JSON_OUTPUT=true
+[ "${1:-}" = "--json" ] && JSON_OUTPUT=true
 
 psql_val() { psql -U "$POSTGRES_USER" -d postgres -t -A -c "$1" 2>/dev/null || echo "0"; }
 

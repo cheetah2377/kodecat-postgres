@@ -5,7 +5,7 @@ set -eu
 . /scripts/_lib.sh
 
 WATCH=false
-[ "$1" = "--watch" ] || [ "$1" = "-w" ] && WATCH=true
+[ "${1:-}" = "--watch" ] || [ "${1:-}" = "-w" ] && WATCH=true
 
 psql_val() { psql -U "$POSTGRES_USER" -d postgres -t -A -c "$1" 2>/dev/null || echo "0"; }
 
