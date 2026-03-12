@@ -42,6 +42,11 @@ RUN apk add --no-cache rclone pgbackrest openssl && \
 # Create log directory outside PGDATA (owned by postgres user)
 RUN mkdir -p /var/log/postgresql && chown postgres:postgres /var/log/postgresql
 
+# Hunspell dictionaries for full-text search (required by Zulip)
+# en_us.dict/affix = English US hunspell dictionary (LibreOffice/SCOWL)
+# zulip_english.stop = Zulip custom stop words
+COPY docker/tsearch_data/ /usr/local/share/postgresql/tsearch_data/
+
 # Copy management scripts
 COPY scripts/ /scripts/
 
