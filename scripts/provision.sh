@@ -142,6 +142,9 @@ SQL
     # Grant schema public access (required since PG15)
     pg_exec "$db_name" "GRANT ALL ON SCHEMA public TO \"${SAFE_USER}\";" 2>/dev/null || true
 
+    # --- 3b. Create owner schema (some apps like Zulip need schema matching db name) ---
+    pg_exec "$db_name" "CREATE SCHEMA IF NOT EXISTS \"${SAFE_DB}\" AUTHORIZATION \"${SAFE_USER}\";" 2>/dev/null || true
+
     # --- 4. Install standard extensions ---
     printf '%s\n' "   Installing extensions..."
     ext_ok=0
