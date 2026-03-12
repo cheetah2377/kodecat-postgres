@@ -31,7 +31,7 @@ RUN apk add --no-cache rclone pgbackrest openssl && \
     cmake --build build && \
     cmake --install build && \
     # --- PGroonga (PostgreSQL full-text search via Groonga) ---
-    git clone --branch 3.2.3 --depth 1 https://github.com/pgroonga/pgroonga.git /tmp/pgroonga && \
+    git clone --branch 3.2.3 --depth 1 --recurse-submodules https://github.com/pgroonga/pgroonga.git /tmp/pgroonga && \
     cd /tmp/pgroonga && \
     make PG_CONFIG=/usr/local/bin/pg_config && \
     make install PG_CONFIG=/usr/local/bin/pg_config && \
