@@ -65,7 +65,7 @@ echo "
     Installing Standard Extensions in: $TARGET_DB
 ══════════════════════════════════════════════════════════════"
 for ext in $EXTENSIONS; do
-    echo -n "  Installing $ext... "
+    printf '%s' "  Installing $ext... "
     psql_exec "$TARGET_DB" "CREATE EXTENSION IF NOT EXISTS \"$ext\";" 2>/dev/null && echo "OK" || echo "SKIP"
 done
 echo ""
@@ -82,7 +82,7 @@ for db in $DATABASES; do
     echo ""
     echo ">> Database: $db"
     for ext in $EXTENSIONS; do
-        echo -n "   $ext... "
+        printf '%s' "   $ext... "
         psql_exec "$db" "CREATE EXTENSION IF NOT EXISTS \"$ext\";" 2>/dev/null && echo "OK" || echo "SKIP"
     done
 done

@@ -72,7 +72,7 @@ if [ -z "$TABLE" ]; then
         table_part="${tbl#*.}"
         SAFE_SCHEMA=$(sql_ident "$schema_part")
         SAFE_TABLE=$(sql_ident "$table_part")
-        echo -n "  $tbl... "
+        printf '%s' "  $tbl... "
         psql_exec "$DB" "ALTER TABLE \"$SAFE_SCHEMA\".\"$SAFE_TABLE\" REPLICA IDENTITY FULL;" 2>/dev/null && echo "OK" || echo "SKIP"
     done
     echo "Done."
@@ -153,7 +153,7 @@ if [ -z "$INACTIVE" ]; then
 else
     for slot in $INACTIVE; do
         SAFE_SLOT=$(sql_escape "$slot")
-        echo -n "  Dropping $slot... "
+        printf '%s' "  Dropping $slot... "
         psql_exec postgres "SELECT pg_drop_replication_slot('$SAFE_SLOT');" && echo "OK" || echo "FAILED"
     done
 fi
