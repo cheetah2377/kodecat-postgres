@@ -256,7 +256,8 @@ services:
       PGPASSWORD: ${POSTGRES_PASSWORD}
       SERVICE_DATABASES: ${SERVICE_DATABASES:-}
       PGBOUNCER_PASSWORD: ${PGBOUNCER_PASSWORD:-}
-    command: ["/scripts/provision.sh"]
+    entrypoint: ["/scripts/provision.sh"]
+    command: []
     security_opt:
       - no-new-privileges:true
     logging:
