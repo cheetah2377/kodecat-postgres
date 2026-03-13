@@ -94,10 +94,6 @@ SQL
     psql -U "$POSTGRES_USER" -d "$db_name" -c \
         "GRANT ALL ON SCHEMA public TO \"${SAFE_USER}\";" 2>/dev/null || true
 
-    # Create owner schema (some apps like Zulip need schema matching db name)
-    psql -U "$POSTGRES_USER" -d "$db_name" -c \
-        "CREATE SCHEMA IF NOT EXISTS \"${SAFE_DB}\" AUTHORIZATION \"${SAFE_USER}\";" 2>/dev/null || true
-
     echo "   Granted ALL PRIVILEGES on $db_name to $db_user"
     echo ""
 
