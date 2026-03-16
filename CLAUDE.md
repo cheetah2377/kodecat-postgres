@@ -136,6 +136,43 @@ docker exec $CONTAINER /scripts/init.sh
 - Replica compose uses `sh` (not `bash`) since Alpine has no bash
 - Init scripts only run on first database creation; use `/scripts/init.sh` for existing volumes
 
+## CLI Tool: kctl-pg
+
+Remote PostgreSQL management CLI via SSH tunnel + psycopg3. Located at `cli/`.
+
+```bash
+cd cli && uv run kctl-pg <command>
+```
+
+Config stored at `~/.config/kodemeio/config.yaml` under `profiles.<name>.postgres` (SERVICE_KEY = "postgres").
+
+### Command Groups
+
+| Group | Commands |
+|---|---|
+| `config` | init, add, use, remove, show, set, profiles, current, test |
+| `db` | list, create, drop, size, info |
+| `users` | list, create, drop, password, get, grant, revoke |
+| `health` | connectivity, version, uptime, connections, replication |
+| `dashboard` | databases, sizes, connections, long-running queries |
+| `query` | ad-hoc SQL execution (any database) |
+| `activity` | list connections, kill backends, lock contention |
+| `backup` | dump (pg_dump via SSH), restore (pg_restore via SSH), list |
+| `extensions` | list, install, uninstall |
+
+### Connection Flow
+
+```
+kctl-pg → SSH tunnel (sshtunnel) → db.kodeme.io:22 → 127.0.0.1:5432 → Docker → PostgreSQL container
+```
+
+### Dependencies
+
+- `psycopg[binary]>=3.2.0` — PostgreSQL driver
+- `sshtunnel>=0.4.0` + `paramiko>=3.4,<4` — SSH tunnel
+- `typer>=0.15.0` + `rich>=13.9.0` — CLI framework
+- `pydantic>=2.10.0` + `pyyaml>=6.0.2` — Config
+
 ## Development & CI
 
 - **Makefile targets**: `make up`, `make test`, `make validate`, `make lint`
