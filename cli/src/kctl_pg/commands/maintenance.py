@@ -268,3 +268,216 @@ def _format_ts(ts: object) -> str:
     if ts is None:
         return ""
     return str(ts).split(".")[0]
+
+
+@app.command("vacuum-freeze")
+def vacuum_freeze(
+    ctx: typer.Context,
+    database: Annotated[str, typer.Argument(help="Target database")],
+    table: Annotated[Optional[str], typer.Option("--table", "-t", help="Specific table to vacuum freeze")] = None,
+) -> None:
+    """Run VACUUM FREEZE to aggressively freeze old row versions."""
+    actx: AppContext = ctx.obj
+    out = actx.output
+
+    c = actx.get_client(database=database)
+    try:
+        table_str = f" {_quote_ident(table)}" if table else ""
+        sql = f"VACUUM (FREEZE){table_str}"
+
+        out.info(f"Running: {sql}")
+        c.execute(sql)
+        target = f"table '{table}'" if table else f"database '{database}'"
+        out.success(f"VACUUM FREEZE completed on {target}")
+    finally:
+        c.close()
+
+
+@app.command()
+def cluster(
+    ctx: typer.Context,
+    database: Annotated[str, typer.Argument(help="Target database")],
+    table: Annotated[str, typer.Argument(help="Table to cluster")],
+    index: Annotated[str, typer.Argument(help="Index to cluster by")],
+    force: Annotated[
+        bool, typer.Option("--force", help="Skip confirmation (CLUSTER locks the table exclusively)")
+    ] = False,
+) -> None:
+    """Physically reorder a table by an index (requires exclusive lock)."""
+    actx: AppContext = ctx.obj
+    out = actx.output
+
+    if not force:
+        if not typer.confirm(
+            f"CLUSTER '{table}' USING '{index}'? This locks the table exclusively and may take a long time"
+        ):
+            raise typer.Exit(0)
+
+    c = actx.get_client(database=database)
+    try:
+        sql = f"CLUSTER {_quote_ident(table)} USING {_quote_ident(index)}"
+        out.info(f"Running: {sql}")
+        c.execute(sql)
+        out.success(f"CLUSTER completed on table '{table}' using index '{index}'")
+    finally:
+        c.close()
+
+
+@app.command("reindex-concurrently")
+def reindex_concurrently(
+    ctx: typer.Context,
+    database: Annotated[str, typer.Argument(help="Target database")],
+    table: Annotated[Optional[str], typer.Option("--table", "-t", help="Reindex a specific table")] = None,
+    index: Annotated[Optional[str], typer.Option("--index", "-i", help="Reindex a specific index")] = None,
+) -> None:
+    """Rebuild indexes concurrently (non-blocking, PG 12+)."""
+    actx: AppContext = ctx.obj
+    out = actx.output
+
+    c = actx.get_client(database=database)
+    try:
+        # Check PG version >= 12 for CONCURRENTLY support
+        ver = c.fetchval("SHOW server_version_num")
+        if ver and int(ver) < 120000:
+            out.error("REINDEX CONCURRENTLY requires PostgreSQL 12 or later")
+            raise typer.Exit(1)
+
+        if index:
+            sql = f"REINDEX INDEX CONCURRENTLY {_quote_ident(index)}"
+            target = f"index '{index}'"
+        elif table:
+            sql = f"REINDEX TABLE CONCURRENTLY {_quote_ident(table)}"
+            target = f"table '{table}'"
+        else:
+            sql = f"REINDEX DATABASE CONCURRENTLY {_quote_ident(database)}"
+            target = f"database '{database}'"
+
+        out.info(f"Running: {sql}")
+        c.execute(sql)
+        out.success(f"REINDEX CONCURRENTLY completed on {target}")
+    finally:
+        c.close()
+
+
+@app.command()
+def checkpoint(
+    ctx: typer.Context,
+    force: Annotated[bool, typer.Option("--force", help="Skip confirmation")] = False,
+) -> None:
+    """Force a WAL checkpoint."""
+    actx: AppContext = ctx.obj
+    out = actx.output
+
+    if not force:
+        if not typer.confirm("Force a CHECKPOINT? This may cause I/O spike"):
+            raise typer.Exit(0)
+
+    c = actx.client
+    c.execute("CHECKPOINT")
+    out.success("CHECKPOINT completed")
+
+
+@app.command("frozen-xid")
+def frozen_xid(
+    ctx: typer.Context,
+    database: Annotated[Optional[str], typer.Option("--db", "-d", help="Target database for table-level info")] = None,
+    top: Annotated[int, typer.Option("--top", "-n", help="Number of tables to show")] = 20,
+) -> None:
+    """Show transaction ID freeze status (XID age) per database and per table."""
+    actx: AppContext = ctx.obj
+    out = actx.output
+    c = actx.client
+
+    # Per-database XID age
+    db_data = c.fetchall("""
+        SELECT
+            datname,
+            age(datfrozenxid) AS xid_age,
+            datfrozenxid::text AS frozen_xid,
+            pg_size_pretty(pg_database_size(datname)) AS size
+        FROM pg_database
+        WHERE datistemplate = false
+        ORDER BY age(datfrozenxid) DESC
+    """)
+
+    db_rows = [
+        [
+            r["datname"],
+            _xid_age_style(r["xid_age"]),
+            r["frozen_xid"],
+            r["size"],
+        ]
+        for r in db_data
+    ]
+
+    out.table(
+        "Database XID Age (transaction ID freeze status)",
+        [
+            ("Database", "cyan"),
+            ("XID Age", ""),
+            ("Frozen XID", "dim"),
+            ("Size", "green"),
+        ],
+        db_rows,
+        data_for_json=db_data,
+    )
+
+    # Per-table XID age (if database specified)
+    if database:
+        tc = actx.get_client(database=database)
+        try:
+            table_data = tc.fetchall(
+                """
+                SELECT
+                    schemaname || '.' || relname AS table_name,
+                    age(relfrozenxid) AS xid_age,
+                    relfrozenxid::text AS frozen_xid,
+                    pg_size_pretty(pg_total_relation_size(relid)) AS size,
+                    n_live_tup
+                FROM pg_stat_user_tables
+                JOIN pg_class ON pg_class.oid = relid
+                ORDER BY age(relfrozenxid) DESC
+                LIMIT %s
+            """,
+                (top,),
+            )
+        finally:
+            tc.close()
+
+        if table_data:
+            table_rows = [
+                [
+                    r["table_name"],
+                    _xid_age_style(r["xid_age"]),
+                    r["frozen_xid"],
+                    r["size"],
+                    str(r["n_live_tup"]),
+                ]
+                for r in table_data
+            ]
+
+            out.table(
+                f"Table XID Age — {database} (top {top})",
+                [
+                    ("Table", "cyan"),
+                    ("XID Age", ""),
+                    ("Frozen XID", "dim"),
+                    ("Size", "green"),
+                    ("Live Tuples", ""),
+                ],
+                table_rows,
+                data_for_json=table_data,
+            )
+        else:
+            out.info(f"No user tables found in '{database}'")
+
+
+def _xid_age_style(age: int) -> str:
+    """Style XID age with color based on proximity to wraparound."""
+    if age >= 1_200_000_000:
+        return f"[bold red]{age:,}[/bold red] DANGER"
+    if age >= 1_000_000_000:
+        return f"[red]{age:,}[/red] WARNING"
+    if age >= 500_000_000:
+        return f"[yellow]{age:,}[/yellow]"
+    return f"[green]{age:,}[/green]"

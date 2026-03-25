@@ -29,7 +29,13 @@ from kctl_pg.commands.extensions import app as extensions_app
 from kctl_pg.commands.maintenance import app as maintenance_app
 from kctl_pg.commands.performance import app as performance_app
 from kctl_pg.commands.pg_config import app as pg_config_app
+from kctl_pg.commands.replication import app as replication_app
+from kctl_pg.commands.security import app as security_app
 from kctl_pg.commands.stats import app as stats_app
+from kctl_pg.commands.tables import app as tables_app
+from kctl_pg.commands.indexes import app as indexes_app
+from kctl_pg.commands.schemas import app as schemas_app
+from kctl_pg.commands.pgbouncer import app as pgbouncer_app
 
 
 def version_callback(value: bool) -> None:
@@ -87,7 +93,13 @@ app.add_typer(extensions_app, name="extensions")
 app.add_typer(maintenance_app, name="maintenance")
 app.add_typer(performance_app, name="perf")
 app.add_typer(pg_config_app, name="pg-config")
+app.add_typer(replication_app, name="replication")
+app.add_typer(security_app, name="security")
 app.add_typer(stats_app, name="stats")
+app.add_typer(tables_app, name="tables")
+app.add_typer(indexes_app, name="indexes")
+app.add_typer(schemas_app, name="schemas")
+app.add_typer(pgbouncer_app, name="pgbouncer")
 
 
 def _run() -> None:

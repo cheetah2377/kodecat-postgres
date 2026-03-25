@@ -794,3 +794,443 @@ def _cache_ratio_style(ratio: object) -> str:
     if r >= 90:
         return f"[yellow]{r}%[/yellow]"
     return f"[red]{r}%[/red]"
+
+
+@app.command()
+def explain(
+    ctx: typer.Context,
+    sql: Annotated[str, typer.Argument(help="SQL query to explain")],
+    database: Annotated[str, typer.Option("--db", "-d", help="Target database")] = "postgres",
+    analyze_opt: Annotated[
+        bool, typer.Option("--analyze", help="Actually execute the query (EXPLAIN ANALYZE)")
+    ] = False,
+    buffers: Annotated[bool, typer.Option("--buffers", help="Include buffer usage statistics")] = False,
+) -> None:
+    """Show query execution plan (EXPLAIN)."""
+    actx: AppContext = ctx.obj
+    out = actx.output
+
+    c = actx.get_client(database=database)
+    try:
+        options: list[str] = ["FORMAT JSON"]
+        if analyze_opt:
+            options.append("ANALYZE")
+        if buffers:
+            options.append("BUFFERS")
+
+        option_str = ", ".join(options)
+        explain_sql = f"EXPLAIN ({option_str}) {sql}"
+
+        out.info(f"Running: EXPLAIN ({option_str}) ...")
+        rows = c.fetchall(explain_sql)
+
+        if not rows:
+            out.info("No plan returned")
+            return
+
+        # pg returns EXPLAIN (FORMAT JSON) as a list with one row containing
+        # the plan as a JSON array in the first column
+        import json as json_mod
+
+        plan_data = rows[0]
+        # The key name varies; get the first value
+        plan_json = next(iter(plan_data.values()))
+
+        if actx.output.json_mode:
+            out.raw_json(plan_json)
+            return
+
+        # Pretty-print the JSON plan
+        formatted = json_mod.dumps(plan_json, indent=2, default=str)
+        out.header("Query Plan")
+        out.text(formatted)
+
+        # Extract and display summary if ANALYZE was used
+        if analyze_opt and isinstance(plan_json, list) and len(plan_json) > 0:
+            plan = plan_json[0]
+            if "Planning Time" in plan:
+                out.kv("Planning Time", f"{plan['Planning Time']} ms")
+            if "Execution Time" in plan:
+                out.kv("Execution Time", f"{plan['Execution Time']} ms")
+    finally:
+        c.close()
+
+
+@app.command("xid-wraparound")
+def xid_wraparound(ctx: typer.Context) -> None:
+    """Check transaction ID wraparound risk across all databases."""
+    actx: AppContext = ctx.obj
+    out = actx.output
+    c = actx.client
+
+    rows_data = c.fetchall("""
+        SELECT
+            datname,
+            age(datfrozenxid) AS xid_age,
+            datfrozenxid::text AS frozen_xid,
+            pg_size_pretty(pg_database_size(datname)) AS size,
+            pg_database_size(datname) AS size_bytes
+        FROM pg_database
+        WHERE datistemplate = false
+        ORDER BY age(datfrozenxid) DESC
+    """)
+
+    if not rows_data:
+        out.info("No databases found")
+        return
+
+    max_age = max(r["xid_age"] for r in rows_data)
+
+    rows = [
+        [
+            r["datname"],
+            _xid_age_style(r["xid_age"]),
+            r["frozen_xid"],
+            r["size"],
+        ]
+        for r in rows_data
+    ]
+
+    out.table(
+        "XID Wraparound Status",
+        [
+            ("Database", "cyan"),
+            ("XID Age", ""),
+            ("Frozen XID", "dim"),
+            ("Size", "green"),
+        ],
+        rows,
+        data_for_json=rows_data,
+    )
+
+    # Warn if any database is close to wraparound
+    if max_age >= 1_200_000_000:
+        out.error(
+            f"DANGER: Maximum XID age is {max_age:,}. "
+            "Transaction ID wraparound is imminent! Run VACUUM FREEZE immediately."
+        )
+    elif max_age >= 1_000_000_000:
+        out.warn(f"WARNING: Maximum XID age is {max_age:,}. Consider running VACUUM FREEZE on affected databases.")
+    elif max_age >= 500_000_000:
+        out.warn(f"XID age is {max_age:,}. Monitor closely.")
+    else:
+        out.success(f"XID age is healthy (max: {max_age:,})")
+
+
+@app.command("temp-files")
+def temp_files(
+    ctx: typer.Context,
+    database: Annotated[Optional[str], typer.Option("--db", "-d", help="Filter by database")] = None,
+) -> None:
+    """Show temporary file usage per database."""
+    actx: AppContext = ctx.obj
+    out = actx.output
+    c = actx.client
+
+    sql = """
+        SELECT
+            datname,
+            temp_files,
+            pg_size_pretty(temp_bytes) AS temp_size,
+            temp_bytes,
+            pg_size_pretty(pg_database_size(datname)) AS db_size
+        FROM pg_stat_database
+        WHERE datname NOT LIKE 'template%%'
+    """
+    params: list = []
+    if database:
+        sql += " AND datname = %s"
+        params.append(database)
+    sql += " ORDER BY temp_bytes DESC"
+
+    rows_data = c.fetchall(sql, tuple(params) if params else None)
+
+    if not rows_data:
+        out.info("No databases found")
+        return
+
+    rows = [
+        [
+            r["datname"],
+            str(r["temp_files"]),
+            r["temp_size"],
+            r["db_size"],
+        ]
+        for r in rows_data
+    ]
+
+    total_files = sum(r["temp_files"] for r in rows_data)
+    total_bytes = sum(r["temp_bytes"] for r in rows_data)
+    total_pretty = c.fetchval("SELECT pg_size_pretty(%s::bigint)", (total_bytes,))
+
+    rows.append(
+        [
+            "[bold]TOTAL[/bold]",
+            f"[bold]{total_files}[/bold]",
+            f"[bold]{total_pretty}[/bold]",
+            "",
+        ]
+    )
+
+    out.table(
+        "Temporary File Usage",
+        [
+            ("Database", "cyan"),
+            ("Temp Files", "yellow"),
+            ("Temp Size", "red"),
+            ("DB Size", "green"),
+        ],
+        rows,
+        data_for_json=[
+            *rows_data,
+            {"datname": "TOTAL", "temp_files": total_files, "temp_size": total_pretty, "temp_bytes": total_bytes},
+        ],
+    )
+
+    if total_bytes > 1_073_741_824:  # 1 GB
+        out.warn("High temporary file usage. Consider increasing work_mem.")
+
+
+@app.command()
+def progress(ctx: typer.Context) -> None:
+    """Show progress of running maintenance operations (vacuum, analyze, create index, etc.)."""
+    actx: AppContext = ctx.obj
+    out = actx.output
+    c = actx.client
+
+    found_any = False
+
+    # VACUUM progress (PG 9.6+)
+    try:
+        vacuum_data = c.fetchall("""
+            SELECT
+                a.pid,
+                a.datname AS database,
+                a.query,
+                p.phase,
+                p.heap_blks_total,
+                p.heap_blks_scanned,
+                p.heap_blks_vacuumed,
+                CASE
+                    WHEN p.heap_blks_total > 0
+                    THEN round(100.0 * p.heap_blks_vacuumed / p.heap_blks_total, 1)
+                    ELSE 0
+                END AS pct_complete
+            FROM pg_stat_progress_vacuum p
+            JOIN pg_stat_activity a ON a.pid = p.pid
+        """)
+        if vacuum_data:
+            found_any = True
+            vac_rows = [
+                [
+                    str(r["pid"]),
+                    r["database"],
+                    r["phase"],
+                    f"{r['pct_complete']}%",
+                    str(r["heap_blks_total"]),
+                    str(r["heap_blks_vacuumed"]),
+                ]
+                for r in vacuum_data
+            ]
+            out.table(
+                f"VACUUM Progress ({len(vacuum_data)})",
+                [
+                    ("PID", ""),
+                    ("Database", "cyan"),
+                    ("Phase", ""),
+                    ("Complete", "green"),
+                    ("Total Blocks", "dim"),
+                    ("Vacuumed", "dim"),
+                ],
+                vac_rows,
+                data_for_json=vacuum_data,
+            )
+    except DatabaseError:
+        pass
+
+    # ANALYZE progress (PG 13+)
+    try:
+        analyze_data = c.fetchall("""
+            SELECT
+                a.pid,
+                a.datname AS database,
+                p.phase,
+                p.sample_blks_total,
+                p.sample_blks_scanned,
+                CASE
+                    WHEN p.sample_blks_total > 0
+                    THEN round(100.0 * p.sample_blks_scanned / p.sample_blks_total, 1)
+                    ELSE 0
+                END AS pct_complete
+            FROM pg_stat_progress_analyze p
+            JOIN pg_stat_activity a ON a.pid = p.pid
+        """)
+        if analyze_data:
+            found_any = True
+            ana_rows = [[str(r["pid"]), r["database"], r["phase"], f"{r['pct_complete']}%"] for r in analyze_data]
+            out.table(
+                f"ANALYZE Progress ({len(analyze_data)})",
+                [("PID", ""), ("Database", "cyan"), ("Phase", ""), ("Complete", "green")],
+                ana_rows,
+                data_for_json=analyze_data,
+            )
+    except DatabaseError:
+        pass
+
+    # CREATE INDEX progress (PG 12+)
+    try:
+        index_data = c.fetchall("""
+            SELECT
+                a.pid,
+                a.datname AS database,
+                p.phase,
+                p.lockers_total,
+                p.lockers_done,
+                p.blocks_total,
+                p.blocks_done,
+                p.tuples_total,
+                p.tuples_done,
+                CASE
+                    WHEN p.blocks_total > 0
+                    THEN round(100.0 * p.blocks_done / p.blocks_total, 1)
+                    ELSE 0
+                END AS pct_complete
+            FROM pg_stat_progress_create_index p
+            JOIN pg_stat_activity a ON a.pid = p.pid
+        """)
+        if index_data:
+            found_any = True
+            idx_rows = [
+                [
+                    str(r["pid"]),
+                    r["database"],
+                    r["phase"],
+                    f"{r['pct_complete']}%",
+                    str(r["tuples_total"]),
+                    str(r["tuples_done"]),
+                ]
+                for r in index_data
+            ]
+            out.table(
+                f"CREATE INDEX Progress ({len(index_data)})",
+                [
+                    ("PID", ""),
+                    ("Database", "cyan"),
+                    ("Phase", ""),
+                    ("Complete", "green"),
+                    ("Tuples Total", "dim"),
+                    ("Tuples Done", "dim"),
+                ],
+                idx_rows,
+                data_for_json=index_data,
+            )
+    except DatabaseError:
+        pass
+
+    # CLUSTER progress (PG 12+)
+    try:
+        cluster_data = c.fetchall("""
+            SELECT
+                a.pid,
+                a.datname AS database,
+                p.phase,
+                p.heap_blks_total,
+                p.heap_blks_scanned,
+                CASE
+                    WHEN p.heap_blks_total > 0
+                    THEN round(100.0 * p.heap_blks_scanned / p.heap_blks_total, 1)
+                    ELSE 0
+                END AS pct_complete
+            FROM pg_stat_progress_cluster p
+            JOIN pg_stat_activity a ON a.pid = p.pid
+        """)
+        if cluster_data:
+            found_any = True
+            cls_rows = [[str(r["pid"]), r["database"], r["phase"], f"{r['pct_complete']}%"] for r in cluster_data]
+            out.table(
+                f"CLUSTER Progress ({len(cluster_data)})",
+                [("PID", ""), ("Database", "cyan"), ("Phase", ""), ("Complete", "green")],
+                cls_rows,
+                data_for_json=cluster_data,
+            )
+    except DatabaseError:
+        pass
+
+    # BASEBACKUP progress (PG 13+)
+    try:
+        backup_data = c.fetchall("""
+            SELECT
+                a.pid,
+                p.phase,
+                p.backup_total,
+                p.backup_streamed,
+                CASE
+                    WHEN p.backup_total > 0
+                    THEN round(100.0 * p.backup_streamed / p.backup_total, 1)
+                    ELSE 0
+                END AS pct_complete
+            FROM pg_stat_progress_basebackup p
+            JOIN pg_stat_activity a ON a.pid = p.pid
+        """)
+        if backup_data:
+            found_any = True
+            bak_rows = [
+                [str(r["pid"]), r["phase"], f"{r['pct_complete']}%", str(r["backup_total"]), str(r["backup_streamed"])]
+                for r in backup_data
+            ]
+            out.table(
+                f"BASEBACKUP Progress ({len(backup_data)})",
+                [("PID", ""), ("Phase", ""), ("Complete", "green"), ("Total Bytes", "dim"), ("Streamed", "dim")],
+                bak_rows,
+                data_for_json=backup_data,
+            )
+    except DatabaseError:
+        pass
+
+    # COPY progress (PG 14+)
+    try:
+        copy_data = c.fetchall("""
+            SELECT
+                a.pid,
+                a.datname AS database,
+                p.type,
+                p.bytes_processed,
+                p.bytes_total,
+                p.tuples_processed,
+                p.tuples_excluded,
+                CASE
+                    WHEN p.bytes_total > 0
+                    THEN round(100.0 * p.bytes_processed / p.bytes_total, 1)
+                    ELSE 0
+                END AS pct_complete
+            FROM pg_stat_progress_copy p
+            JOIN pg_stat_activity a ON a.pid = p.pid
+        """)
+        if copy_data:
+            found_any = True
+            cp_rows = [
+                [str(r["pid"]), r["database"], r["type"], f"{r['pct_complete']}%", str(r["tuples_processed"])]
+                for r in copy_data
+            ]
+            out.table(
+                f"COPY Progress ({len(copy_data)})",
+                [("PID", ""), ("Database", "cyan"), ("Type", ""), ("Complete", "green"), ("Tuples", "")],
+                cp_rows,
+                data_for_json=copy_data,
+            )
+    except DatabaseError:
+        pass
+
+    if not found_any:
+        out.success("No maintenance operations currently in progress")
+
+
+def _xid_age_style(age: int) -> str:
+    """Style XID age with color based on proximity to wraparound."""
+    if age >= 1_200_000_000:
+        return f"[bold red]{age:,}[/bold red] DANGER"
+    if age >= 1_000_000_000:
+        return f"[red]{age:,}[/red] WARNING"
+    if age >= 500_000_000:
+        return f"[yellow]{age:,}[/yellow]"
+    return f"[green]{age:,}[/green]"
