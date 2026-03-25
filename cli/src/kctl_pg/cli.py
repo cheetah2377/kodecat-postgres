@@ -26,6 +26,10 @@ from kctl_pg.commands.query import app as query_app
 from kctl_pg.commands.activity import app as activity_app
 from kctl_pg.commands.backup import app as backup_app
 from kctl_pg.commands.extensions import app as extensions_app
+from kctl_pg.commands.maintenance import app as maintenance_app
+from kctl_pg.commands.performance import app as performance_app
+from kctl_pg.commands.pg_config import app as pg_config_app
+from kctl_pg.commands.stats import app as stats_app
 
 
 def version_callback(value: bool) -> None:
@@ -53,7 +57,9 @@ def main(
     port: Annotated[Optional[int], typer.Option("--port", help="PostgreSQL port override")] = None,
     user: Annotated[Optional[str], typer.Option("--user", "-U", help="PostgreSQL user override")] = None,
     password: Annotated[Optional[str], typer.Option("--password", help="PostgreSQL password override")] = None,
-    version: Annotated[bool, typer.Option("--version", "-V", callback=version_callback, is_eager=True, help="Show version")] = False,
+    version: Annotated[
+        bool, typer.Option("--version", "-V", callback=version_callback, is_eager=True, help="Show version")
+    ] = False,
 ) -> None:
     """Kodemeio PostgreSQL CLI."""
     ctx.ensure_object(dict)
@@ -78,6 +84,10 @@ app.add_typer(query_app, name="query")
 app.add_typer(activity_app, name="activity")
 app.add_typer(backup_app, name="backup")
 app.add_typer(extensions_app, name="extensions")
+app.add_typer(maintenance_app, name="maintenance")
+app.add_typer(performance_app, name="perf")
+app.add_typer(pg_config_app, name="pg-config")
+app.add_typer(stats_app, name="stats")
 
 
 def _run() -> None:
