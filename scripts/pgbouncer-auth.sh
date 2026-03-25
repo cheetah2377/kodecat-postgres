@@ -45,11 +45,11 @@ RETURNS TABLE(usename NAME, passwd TEXT) AS
 $$
 BEGIN
     RETURN QUERY
-    SELECT u.usename, u.passwd::TEXT
-    FROM pg_catalog.pg_shadow u
-    WHERE u.usename = p_usename;
+    SELECT u.rolname, u.rolpassword::TEXT
+    FROM pg_catalog.pg_authid u
+    WHERE u.rolname = p_usename;
 END;
-$$ LANGUAGE plpgsql SECURITY DEFINER;
+$$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp;
 REVOKE ALL ON FUNCTION pgbouncer.get_auth(TEXT) FROM PUBLIC;
 DO $do$
 BEGIN

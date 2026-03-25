@@ -1,5 +1,5 @@
 # =============================================================================
-# PostgreSQL 16 - Read Replica (Streaming Replication)
+# PostgreSQL + PostGIS - Read Replica (Streaming Replication)
 # =============================================================================
 # Deploy on a separate server for read-heavy workloads.
 #
@@ -27,6 +27,10 @@ services:
     build:
       context: .
       dockerfile: docker/Dockerfile
+      args:
+        PG_VERSION: ${PG_VERSION:-16}
+        POSTGIS_VERSION: ${POSTGIS_VERSION:-3.5}
+        PGAUDIT_VERSION: ${PGAUDIT_VERSION:-16.1}
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-postgres}

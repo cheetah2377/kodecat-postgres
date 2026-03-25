@@ -1,6 +1,6 @@
-# Kodemeio PostgreSQL 16 - Central Database
+# Kodemeio PostgreSQL - Central Database
 COMPOSE = docker compose -f docker-compose.prod.yml --env-file .env.prod
-CONTAINER = $$(docker ps --filter "name=postgres-16" --filter "ancestor=kodemeio-postgres" --format "{{.Names}}" | head -1)
+CONTAINER = $$(docker ps --format "{{.Names}}" | grep -E "postgres" | grep -v exporter | grep -v pgbouncer | grep -v init | head -1)
 
 .PHONY: help up down restart logs ps health validate backup test lint
 
@@ -66,7 +66,7 @@ lint:
 	if [ "$$ERRORS" -eq 0 ]; then echo "All scripts: syntax OK"; fi
 
 help:
-	@echo "Kodemeio PostgreSQL 16 - Central Database"
+	@echo "Kodemeio PostgreSQL - Central Database"
 	@echo ""
 	@echo "Lifecycle:"
 	@echo "  make up              Start services"

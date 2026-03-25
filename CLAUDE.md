@@ -1,12 +1,12 @@
-# kodemeio-postgres-16
+# kodemeio-postgres
 
 ## Project Overview
 
-Production-ready PostgreSQL 16 + PostGIS Docker setup for Kodemeio platform. Deployed via Dokploy with PgBouncer connection pooling and Prometheus metrics exporter.
+Production-ready PostgreSQL + PostGIS Docker setup for Kodemeio platform. PostgreSQL version is configurable via `PG_VERSION` env var (default: 16, supports 16+). Deployed via Dokploy with PgBouncer connection pooling and Prometheus metrics exporter.
 
 ## Architecture
 
-- **PostgreSQL 16** with PostGIS 3.5 (Alpine-based)
+- **PostgreSQL** (version configurable via `PG_VERSION`) with PostGIS (Alpine-based)
 - **PgBouncer** for transaction-level connection pooling (AUTH_DBNAME=postgres for admin console)
 - **postgres-exporter** for Prometheus metrics
 - Custom Docker image embeds all scripts (survives Dokploy redeployments)
@@ -31,6 +31,7 @@ Production-ready PostgreSQL 16 + PostGIS Docker setup for Kodemeio platform. Dep
 - S3 credentials passed via rclone environment variables (not visible in `ps`)
 - pg_restore exit codes properly checked (fatal vs warning)
 - Init scripts warn loudly if passwords use insecure defaults
+- PgBouncer auth functions use `pg_authid` with `SECURITY DEFINER SET search_path = pg_catalog, pg_temp`
 
 ## Key Directories
 
@@ -40,6 +41,9 @@ Production-ready PostgreSQL 16 + PostGIS Docker setup for Kodemeio platform. Dep
 
 ## Environment Variables
 
+- `PG_VERSION` - PostgreSQL major version (default: `16`)
+- `POSTGIS_VERSION` - PostGIS version (default: `3.5`)
+- `PGAUDIT_VERSION` - pgAudit release tag (default: `16.1`)
 - `APP_DB_USER` / `APP_DB_PASSWORD` - Application database user (default: `app`)
 - `POSTGRES_USER` / `POSTGRES_PASSWORD` - Superuser credentials
 - `REPLICATION_PASSWORD` - Streaming replication user password

@@ -1,6 +1,6 @@
-# kodemeio-postgres-16
+# kodemeio-postgres
 
-PostgreSQL 16 + PostGIS database service for Kodemeio platform, optimized for production workloads with connection pooling, monitoring, and comprehensive management tools.
+PostgreSQL + PostGIS database service for Kodemeio platform, optimized for production workloads with connection pooling, monitoring, and comprehensive management tools. PostgreSQL version is configurable via `PG_VERSION` environment variable (default: 16, supports 16+).
 
 ## Architecture
 
@@ -208,7 +208,7 @@ psql -h <server-ip> -p 6432 -U app -d mydb
 
 ## Security
 
-- **Authentication**: SCRAM-SHA-256 everywhere (PostgreSQL 16 default)
+- **Authentication**: SCRAM-SHA-256 everywhere
 - **Replication**: Restricted to RFC1918 private networks (10.0/8, 172.16/12, 192.168/16)
 - **Firewall**: Restrict ports 5432, 6432, 9187 to trusted IPs only
 - **Passwords**: Strong generated passwords, configured via Dokploy environment

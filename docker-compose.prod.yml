@@ -1,5 +1,5 @@
 # =============================================================================
-# PostgreSQL 16 - Central Database Server (Dokploy Production)
+# PostgreSQL + PostGIS - Central Database Server (Dokploy Production)
 # =============================================================================
 # Ports:
 #   - 5432: Direct PostgreSQL access (admin, migrations, replication)
@@ -61,7 +61,7 @@ volumes:
 
 services:
   postgres:
-    image: ghcr.io/tgunawandev/kodemeio-postgres-16/postgres:latest
+    image: ghcr.io/tgunawandev/kodemeio-postgres/postgres:${PG_VERSION:-16}-latest
     pull_policy: always
     restart: unless-stopped
     environment:
@@ -282,7 +282,7 @@ services:
   # from SERVICE_DATABASES env var. Exits after completion.
   # ---------------------------------------------------------------------------
   postgres-init:
-    image: ghcr.io/tgunawandev/kodemeio-postgres-16/postgres:latest
+    image: ghcr.io/tgunawandev/kodemeio-postgres/postgres:${PG_VERSION:-16}-latest
     pull_policy: always
     restart: "no"
     networks:

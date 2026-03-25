@@ -1,5 +1,5 @@
 # =============================================================================
-# PostgreSQL 16 - Local Development
+# PostgreSQL + PostGIS - Local Development
 # =============================================================================
 # Local dev with build directives, no deploy limits, all ports exposed.
 #
@@ -20,6 +20,10 @@ services:
     build:
       context: .
       dockerfile: docker/Dockerfile
+      args:
+        PG_VERSION: ${PG_VERSION:-16}
+        POSTGIS_VERSION: ${POSTGIS_VERSION:-3.5}
+        PGAUDIT_VERSION: ${PGAUDIT_VERSION:-16.1}
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-postgres}

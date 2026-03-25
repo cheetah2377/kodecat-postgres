@@ -19,8 +19,10 @@ def _ssh_cmd(config, command: str) -> list[str]:
     ssh_key = str(Path(config.ssh_key).expanduser()) if config.ssh_key else None
     cmd = [
         "ssh",
-        "-o", "StrictHostKeyChecking=accept-new",
-        "-p", str(config.ssh_port),
+        "-o",
+        "StrictHostKeyChecking=accept-new",
+        "-p",
+        str(config.ssh_port),
     ]
     if ssh_key:
         cmd.extend(["-i", ssh_key])
@@ -35,7 +37,7 @@ def _get_container_name(config) -> str:
     result = subprocess.run(cmd, capture_output=True, text=True, timeout=30)
     name = result.stdout.strip()
     if not name:
-        return "kodemeio-postgres-16"
+        return "kodemeio-postgres"
     return name
 
 
@@ -43,8 +45,12 @@ def _get_container_name(config) -> str:
 def dump(
     ctx: typer.Context,
     database: Annotated[str, typer.Argument(help="Database name to dump")],
-    output: Annotated[Optional[str], typer.Option("--output", "-o", help="Local output path (default: ./<db>_<date>.dump)")] = None,
-    format_: Annotated[str, typer.Option("--format", "-F", help="Dump format: custom (c), plain (p), directory (d)")] = "c",
+    output: Annotated[
+        Optional[str], typer.Option("--output", "-o", help="Local output path (default: ./<db>_<date>.dump)")
+    ] = None,
+    format_: Annotated[
+        str, typer.Option("--format", "-F", help="Dump format: custom (c), plain (p), directory (d)")
+    ] = "c",
 ) -> None:
     """Dump a database via SSH + pg_dump.
 
@@ -63,6 +69,7 @@ def dump(
 
     if output is None:
         import datetime
+
         date_str = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
         ext = ".sql" if format_ == "p" else ".dump"
         output = f"{database}_{date_str}{ext}"

@@ -63,7 +63,7 @@ Flags: S=superuser, L=login, C=createdb, R=createrole, P=replication
 The CLI is installed in the project at `cli/` and available via the venv:
 
 ```bash
-# Run from the kodemeio-postgres-16 project root:
+# Run from the kodemeio-postgres project root:
 cd cli && uv run kctl-pg <command>
 
 # Or if installed globally:
@@ -161,7 +161,7 @@ kctl-pg (local machine)
   └─ SSH tunnel (sshtunnel + paramiko)
        └─ db.kodeme.io:22 (SSH)
             └─ 127.0.0.1:5432 (Docker port mapping)
-                 └─ PostgreSQL container (kodemeio-postgres-16)
+                 └─ PostgreSQL container (kodemeio-postgres)
 ```
 
 - SQL commands (db, users, health, query, activity, extensions) use psycopg3 through the SSH tunnel
@@ -222,9 +222,9 @@ kctl-pg db create <service_name> --owner <service_name>
 The Docker container embeds 24 management scripts at `/scripts/`. These can be run via SSH:
 
 ```bash
-ssh root@db.kodeme.io "docker exec kodemeio-postgres-16 /scripts/health.sh"
-ssh root@db.kodeme.io "docker exec kodemeio-postgres-16 /scripts/db.sh list"
-ssh root@db.kodeme.io "docker exec kodemeio-postgres-16 /scripts/dashboard.sh"
+ssh root@db.kodeme.io "docker exec kodemeio-postgres /scripts/health.sh"
+ssh root@db.kodeme.io "docker exec kodemeio-postgres /scripts/db.sh list"
+ssh root@db.kodeme.io "docker exec kodemeio-postgres /scripts/dashboard.sh"
 ```
 
 kctl-pg replaces the need for most of these by providing a local CLI experience.

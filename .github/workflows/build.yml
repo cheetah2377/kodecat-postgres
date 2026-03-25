@@ -143,6 +143,7 @@ jobs:
           images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
           tags: |
             type=raw,value=latest
+            type=raw,value=${{ vars.PG_VERSION || '16' }}-latest
             type=sha,prefix=
 
       - name: Build and push
@@ -153,5 +154,9 @@ jobs:
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
+          build-args: |
+            PG_VERSION=${{ vars.PG_VERSION || '16' }}
+            POSTGIS_VERSION=${{ vars.POSTGIS_VERSION || '3.5' }}
+            PGAUDIT_VERSION=${{ vars.PGAUDIT_VERSION || '16.1' }}
           cache-from: type=gha
           cache-to: type=gha,mode=max

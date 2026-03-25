@@ -1,6 +1,15 @@
-# PostgreSQL 16 + PostGIS with embedded management scripts
+# PostgreSQL + PostGIS with embedded management scripts
+# Version is configurable via PG_VERSION build arg (default: 16)
 # This image embeds scripts directly to survive Dokploy redeployments
-FROM postgis/postgis:16-3.5-alpine@sha256:9934abcf79d3d3296bf58572bab44b154743d3d29108d7815e609af35296db63
+ARG PG_VERSION=16
+ARG POSTGIS_VERSION=3.5
+FROM postgis/postgis:${PG_VERSION}-${POSTGIS_VERSION}-alpine
+
+# Re-declare ARGs after FROM (Docker resets them after each FROM stage).
+# POSTGIS_VERSION is not re-declared because it is only used in the FROM line above.
+# PGAUDIT_VERSION major must match PG_VERSION (e.g., PG 17 -> 17.x).
+ARG PG_VERSION=16
+ARG PGAUDIT_VERSION=16.1
 
 # Copy initialization scripts (run on first start)
 COPY initdb/ /docker-entrypoint-initdb.d/
@@ -10,11 +19,11 @@ COPY initdb/ /docker-entrypoint-initdb.d/
 RUN apk add --no-cache rclone pgbackrest openssl && \
     apk add --no-cache --virtual .build-deps \
         git make gcc g++ musl-dev cmake ninja \
-        clang19 llvm19-dev postgresql16-dev krb5-dev \
+        clang llvm-dev postgresql${PG_VERSION}-dev krb5-dev \
         zlib-dev lz4-dev && \
     apk add --no-cache lz4-libs && \
     # --- pgAudit ---
-    git clone --branch 16.1 --depth 1 https://github.com/pgaudit/pgaudit.git /tmp/pgaudit && \
+    git clone --branch ${PGAUDIT_VERSION} --depth 1 https://github.com/pgaudit/pgaudit.git /tmp/pgaudit && \
     cd /tmp/pgaudit && \
     make install USE_PGXS=1 PG_CONFIG=/usr/local/bin/pg_config && \
     # --- Groonga (search engine library for PGroonga) ---

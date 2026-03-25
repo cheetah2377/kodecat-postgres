@@ -1,5 +1,5 @@
 # =============================================================================
-# PostgreSQL 16 - Build & Run Locally
+# PostgreSQL + PostGIS - Build & Run Locally
 # =============================================================================
 # Identical to docker-compose.prod.yml but builds the postgres image locally
 # instead of pulling from GHCR.
@@ -19,10 +19,14 @@ volumes:
 
 services:
   postgres:
-    image: ghcr.io/tgunawandev/kodemeio-postgres-16/postgres:latest
+    image: ghcr.io/tgunawandev/kodemeio-postgres/postgres:${PG_VERSION:-16}-latest
     build:
       context: .
       dockerfile: docker/Dockerfile
+      args:
+        PG_VERSION: ${PG_VERSION:-16}
+        POSTGIS_VERSION: ${POSTGIS_VERSION:-3.5}
+        PGAUDIT_VERSION: ${PGAUDIT_VERSION:-16.1}
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-postgres}
@@ -239,10 +243,14 @@ services:
   # Postgres Init - Idempotent service database provisioning
   # ---------------------------------------------------------------------------
   postgres-init:
-    image: ghcr.io/tgunawandev/kodemeio-postgres-16/postgres:latest
+    image: ghcr.io/tgunawandev/kodemeio-postgres/postgres:${PG_VERSION:-16}-latest
     build:
       context: .
       dockerfile: docker/Dockerfile
+      args:
+        PG_VERSION: ${PG_VERSION:-16}
+        POSTGIS_VERSION: ${POSTGIS_VERSION:-3.5}
+        PGAUDIT_VERSION: ${PGAUDIT_VERSION:-16.1}
     restart: "no"
     networks:
       - dokploy-network

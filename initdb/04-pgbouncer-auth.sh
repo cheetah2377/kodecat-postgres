@@ -21,17 +21,17 @@ psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" <<SQL
 CREATE SCHEMA IF NOT EXISTS pgbouncer;
 
 -- Function to lookup user credentials for PgBouncer auth_query
--- Returns username and password hash from pg_shadow
+-- Returns username and password hash from pg_authid (superuser-only catalog)
 CREATE OR REPLACE FUNCTION pgbouncer.get_auth(p_usename TEXT)
 RETURNS TABLE(usename NAME, passwd TEXT) AS
 \$func\$
 BEGIN
     RETURN QUERY
-    SELECT u.usename, u.passwd::TEXT
-    FROM pg_catalog.pg_shadow u
-    WHERE u.usename = p_usename;
+    SELECT u.rolname, u.rolpassword::TEXT
+    FROM pg_catalog.pg_authid u
+    WHERE u.rolname = p_usename;
 END;
-\$func\$ LANGUAGE plpgsql SECURITY DEFINER;
+\$func\$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp;
 
 -- Revoke execute from public for security
 REVOKE ALL ON FUNCTION pgbouncer.get_auth(TEXT) FROM PUBLIC;
