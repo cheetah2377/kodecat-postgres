@@ -403,6 +403,13 @@ kctl-pg dr capacity-forecast [--db DATABASE] --months 6 [--disk-gb 100]  # Proje
 kctl-pg dr rpo-rto-status                               # Actual RPO/RTO from WAL archive, replication, DB size, 3-2-1 rule
 ```
 
+## Pipeline & CI Orchestration
+
+```bash
+kctl-pg pipeline gate [--db DATABASE] [--strict]        # CI quality gate: lint + alerts + DR, exit 0/1
+kctl-pg pipeline health-report [--db DATABASE] --format pretty|json|markdown  # Combined health report (6 sections)
+```
+
 ## Troubleshooting
 
 ### Cannot connect via kctl-pg

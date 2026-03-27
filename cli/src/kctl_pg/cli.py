@@ -39,6 +39,7 @@ from kctl_pg.commands.pgbouncer import app as pgbouncer_app
 from kctl_pg.commands.lint import app as lint_app
 from kctl_pg.commands.automation import app as automation_app
 from kctl_pg.commands.dr import app as dr_app
+from kctl_pg.commands.pipeline import app as pipeline_app
 
 
 def version_callback(value: bool) -> None:
@@ -106,6 +107,7 @@ app.add_typer(pgbouncer_app, name="pgbouncer")
 app.add_typer(lint_app, name="lint")
 app.add_typer(automation_app, name="automation")
 app.add_typer(dr_app, name="dr")
+app.add_typer(pipeline_app, name="pipeline")
 
 
 def _run() -> None:

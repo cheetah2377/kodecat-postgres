@@ -176,6 +176,7 @@ Config stored at `~/.config/kodemeio/config.yaml` under `profiles.<name>.postgre
 | `lint` | schema, indexes, permissions, all (--strict for CI exit codes) |
 | `automation` | maintenance-plan, alert-rules, report, baseline |
 | `dr` | verify-backup, test-failover, capacity-forecast, rpo-rto-status |
+| `pipeline` | gate (CI quality gate: lint+alerts+DR), health-report (combined report: pretty/json/markdown) |
 
 ### Connection Flow
 
