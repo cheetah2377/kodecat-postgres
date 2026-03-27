@@ -376,6 +376,33 @@ kctl-pg pgbouncer pause [--db DATABASE] [--force]
 kctl-pg pgbouncer resume [--db DATABASE]
 ```
 
+## Schema & Configuration Linting
+
+```bash
+kctl-pg lint schema [--db DATABASE]                     # Naming conventions, missing PKs, column types, NOT NULL gaps
+kctl-pg lint indexes [--db DATABASE] [--min-scans 50]   # Unused, duplicate, bloated, missing FK indexes
+kctl-pg lint permissions [--db DATABASE]                 # Superuser misuse, public schema grants, missing RLS
+kctl-pg lint all [--db DATABASE] --strict               # All checks, exit code 0/1 for CI, JSON with severity levels
+```
+
+## Automation
+
+```bash
+kctl-pg automation maintenance-plan [--db DATABASE]     # Recommended vacuum/analyze/reindex schedule per table
+kctl-pg automation alert-rules                          # Current metrics vs thresholds (connections, lag, cache, dead tuples)
+kctl-pg automation report [--db DATABASE] --period weekly  # Health report: sizes, slow queries, connections, maintenance
+kctl-pg automation baseline [--db DATABASE]             # Capture performance baseline (cache/index ratio, txn rates, sizes)
+```
+
+## Disaster Recovery
+
+```bash
+kctl-pg dr verify-backup <backup-file> [--db DATABASE]  # Create temp DB, run integrity checks, cleanup
+kctl-pg dr test-failover [--dry-run]                    # Check replication slots, replicas, WAL archiving readiness
+kctl-pg dr capacity-forecast [--db DATABASE] --months 6 [--disk-gb 100]  # Project storage growth, disk warnings
+kctl-pg dr rpo-rto-status                               # Actual RPO/RTO from WAL archive, replication, DB size, 3-2-1 rule
+```
+
 ## Troubleshooting
 
 ### Cannot connect via kctl-pg

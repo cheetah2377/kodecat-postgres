@@ -163,6 +163,19 @@ Config stored at `~/.config/kodemeio/config.yaml` under `profiles.<name>.postgre
 | `activity` | list connections, kill backends, lock contention |
 | `backup` | dump (pg_dump via SSH), restore (pg_restore via SSH), list |
 | `extensions` | list, install, uninstall |
+| `maintenance` | vacuum, analyze, reindex |
+| `perf` | overview, slow-queries, cache, locks, waits |
+| `pg-config` | list, show, set, reload |
+| `replication` | status, lag, promote, slots |
+| `security` | ssl-status, hba-rules, privileges, rls-status, rls-policies, superuser-audit, password-check |
+| `stats` | reset, analyze, info |
+| `tables` | list, describe, size, partitions, constraints |
+| `indexes` | list, bloat, duplicate, invalid, missing, create-concurrently, reindex-concurrently |
+| `schemas` | list, create, drop, privileges |
+| `pgbouncer` | list, config, stats |
+| `lint` | schema, indexes, permissions, all (--strict for CI exit codes) |
+| `automation` | maintenance-plan, alert-rules, report, baseline |
+| `dr` | verify-backup, test-failover, capacity-forecast, rpo-rto-status |
 
 ### Connection Flow
 
@@ -181,5 +194,6 @@ kctl-pg → SSH tunnel (sshtunnel) → db.kodeme.io:22 → 127.0.0.1:5432 → Do
 
 - **Makefile targets**: `make up`, `make test`, `make validate`, `make lint`
 - `tests/` — Validation and lint tests (uses `sh -n` for POSIX compliance)
+- `cli/tests/` — Python pytest tests for kctl-pg CLI (run with `cd cli && uv run --extra dev pytest tests/ -v`)
 - `.github/workflows/validate.yml` — CI pipeline (runs on push/PR)
 - CI validates: compose files, shell syntax, Dockerfiles (hadolint), secret detection, env completeness

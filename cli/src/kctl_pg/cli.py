@@ -36,6 +36,9 @@ from kctl_pg.commands.tables import app as tables_app
 from kctl_pg.commands.indexes import app as indexes_app
 from kctl_pg.commands.schemas import app as schemas_app
 from kctl_pg.commands.pgbouncer import app as pgbouncer_app
+from kctl_pg.commands.lint import app as lint_app
+from kctl_pg.commands.automation import app as automation_app
+from kctl_pg.commands.dr import app as dr_app
 
 
 def version_callback(value: bool) -> None:
@@ -100,6 +103,9 @@ app.add_typer(tables_app, name="tables")
 app.add_typer(indexes_app, name="indexes")
 app.add_typer(schemas_app, name="schemas")
 app.add_typer(pgbouncer_app, name="pgbouncer")
+app.add_typer(lint_app, name="lint")
+app.add_typer(automation_app, name="automation")
+app.add_typer(dr_app, name="dr")
 
 
 def _run() -> None:
