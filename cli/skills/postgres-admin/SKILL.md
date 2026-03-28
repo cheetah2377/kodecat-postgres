@@ -1,10 +1,7 @@
 ---
 name: postgres-admin
 description: >
-  PostgreSQL server administration for kodemeio infrastructure via SSH tunnel.
-  Covers database management, role/user management, health monitoring,
-  backup/restore, extension management, and connection activity monitoring.
-  Use when working with kctl-pg CLI or managing db.kodeme.io.
+  PostgreSQL server administration for kodemeio infrastructure via kctl-pg CLI. MUST use before ANY kctl-pg command or PostgreSQL admin task. Triggers on: "kctl-pg", "database backup", "create database", "postgres role", "db health", "pg stats", "database size", "restore database", "postgres user", "connection pool", or ANY PostgreSQL administration task. Even if the user just says "check db health" or "create a new database" — use this skill.
 version: 1.0.0
 allowed-tools:
   - Bash
@@ -374,40 +371,6 @@ kctl-pg pgbouncer stats
 kctl-pg pgbouncer reload [--force]
 kctl-pg pgbouncer pause [--db DATABASE] [--force]
 kctl-pg pgbouncer resume [--db DATABASE]
-```
-
-## Schema & Configuration Linting
-
-```bash
-kctl-pg lint schema [--db DATABASE]                     # Naming conventions, missing PKs, column types, NOT NULL gaps
-kctl-pg lint indexes [--db DATABASE] [--min-scans 50]   # Unused, duplicate, bloated, missing FK indexes
-kctl-pg lint permissions [--db DATABASE]                 # Superuser misuse, public schema grants, missing RLS
-kctl-pg lint all [--db DATABASE] --strict               # All checks, exit code 0/1 for CI, JSON with severity levels
-```
-
-## Automation
-
-```bash
-kctl-pg automation maintenance-plan [--db DATABASE]     # Recommended vacuum/analyze/reindex schedule per table
-kctl-pg automation alert-rules                          # Current metrics vs thresholds (connections, lag, cache, dead tuples)
-kctl-pg automation report [--db DATABASE] --period weekly  # Health report: sizes, slow queries, connections, maintenance
-kctl-pg automation baseline [--db DATABASE]             # Capture performance baseline (cache/index ratio, txn rates, sizes)
-```
-
-## Disaster Recovery
-
-```bash
-kctl-pg dr verify-backup <backup-file> [--db DATABASE]  # Create temp DB, run integrity checks, cleanup
-kctl-pg dr test-failover [--dry-run]                    # Check replication slots, replicas, WAL archiving readiness
-kctl-pg dr capacity-forecast [--db DATABASE] --months 6 [--disk-gb 100]  # Project storage growth, disk warnings
-kctl-pg dr rpo-rto-status                               # Actual RPO/RTO from WAL archive, replication, DB size, 3-2-1 rule
-```
-
-## Pipeline & CI Orchestration
-
-```bash
-kctl-pg pipeline gate [--db DATABASE] [--strict]        # CI quality gate: lint + alerts + DR, exit 0/1
-kctl-pg pipeline health-report [--db DATABASE] --format pretty|json|markdown  # Combined health report (6 sections)
 ```
 
 ## Troubleshooting
