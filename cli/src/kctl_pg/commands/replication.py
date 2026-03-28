@@ -276,7 +276,7 @@ def slots(ctx: typer.Context) -> None:
     )
 
 
-@app.command("slot-create")
+@app.command("create-slot")
 def slot_create(
     ctx: typer.Context,
     name: Annotated[str, typer.Argument(help="Replication slot name")],
@@ -313,7 +313,7 @@ def slot_create(
             raise typer.Exit(1) from e
 
 
-@app.command("slot-drop")
+@app.command("drop-slot")
 def slot_drop(
     ctx: typer.Context,
     name: Annotated[str, typer.Argument(help="Replication slot name")],
@@ -569,7 +569,7 @@ def promote(
         raise typer.Exit(1) from e
 
 
-@app.command("wal-senders")
+@app.command("senders")
 def wal_senders(ctx: typer.Context) -> None:
     """Show detailed WAL sender information for all connected replicas."""
     actx: AppContext = ctx.obj
@@ -639,7 +639,7 @@ def wal_senders(ctx: typer.Context) -> None:
     )
 
 
-@app.command("wal-receiver")
+@app.command("receiver")
 def wal_receiver(ctx: typer.Context) -> None:
     """Show WAL receiver status (only on standby servers)."""
     actx: AppContext = ctx.obj

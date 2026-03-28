@@ -17,7 +17,7 @@ app = typer.Typer(help="Automation: maintenance plans, alerts, reports, baseline
 # ---------------------------------------------------------------------------
 
 
-@app.command("maintenance-plan")
+@app.command("plan")
 def maintenance_plan(
     ctx: typer.Context,
     database: Annotated[Optional[str], typer.Option("--db", "-d", help="Target database")] = None,
@@ -150,7 +150,7 @@ def maintenance_plan(
 # ---------------------------------------------------------------------------
 
 
-@app.command("alert-rules")
+@app.command("alerts")
 def alert_rules(ctx: typer.Context) -> None:
     """Show current metric values against recommended alert thresholds."""
     actx: AppContext = ctx.obj

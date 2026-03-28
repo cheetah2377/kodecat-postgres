@@ -111,75 +111,7 @@ def reindex(
         c.close()
 
 
-@app.command()
-def bloat(
-    ctx: typer.Context,
-    database: Annotated[str, typer.Option("--db", "-d", help="Target database")] = "postgres",
-    top: Annotated[int, typer.Option("--top", "-n", help="Number of tables to show")] = 20,
-) -> None:
-    """Show table bloat estimates (dead tuples ratio)."""
-    actx: AppContext = ctx.obj
-    out = actx.output
-
-    c = actx.get_client(database=database)
-    try:
-        rows_data = c.fetchall(
-            """
-            SELECT
-                schemaname || '.' || relname AS table_name,
-                n_live_tup,
-                n_dead_tup,
-                CASE
-                    WHEN n_live_tup + n_dead_tup = 0 THEN 0
-                    ELSE round(100.0 * n_dead_tup / (n_live_tup + n_dead_tup), 1)
-                END AS dead_ratio_pct,
-                pg_size_pretty(pg_total_relation_size(relid)) AS total_size,
-                pg_total_relation_size(relid) AS total_size_bytes,
-                last_vacuum,
-                last_autovacuum,
-                last_analyze,
-                last_autoanalyze
-            FROM pg_stat_user_tables
-            ORDER BY n_dead_tup DESC
-            LIMIT %s
-        """,
-            (top,),
-        )
-    finally:
-        c.close()
-
-    if not rows_data:
-        out.info(f"No user tables found in '{database}'")
-        return
-
-    rows = [
-        [
-            r["table_name"],
-            str(r["n_live_tup"]),
-            str(r["n_dead_tup"]),
-            f"{r['dead_ratio_pct']}%",
-            r["total_size"],
-            _format_ts(r["last_autovacuum"]) or _format_ts(r["last_vacuum"]) or "never",
-        ]
-        for r in rows_data
-    ]
-
-    out.table(
-        f"Table Bloat — {database} (top {top})",
-        [
-            ("Table", "cyan"),
-            ("Live Tuples", ""),
-            ("Dead Tuples", "red"),
-            ("Dead %", "yellow"),
-            ("Size", "green"),
-            ("Last Vacuum", "dim"),
-        ],
-        rows,
-        data_for_json=rows_data,
-    )
-
-
-@app.command("autovacuum-status")
+@app.command("autovacuum")
 def autovacuum_status(
     ctx: typer.Context,
     database: Annotated[str, typer.Option("--db", "-d", help="Target database")] = "postgres",
@@ -270,7 +202,7 @@ def _format_ts(ts: object) -> str:
     return str(ts).split(".")[0]
 
 
-@app.command("vacuum-freeze")
+@app.command("freeze")
 def vacuum_freeze(
     ctx: typer.Context,
     database: Annotated[str, typer.Argument(help="Target database")],
@@ -319,42 +251,6 @@ def cluster(
         out.info(f"Running: {sql}")
         c.execute(sql)
         out.success(f"CLUSTER completed on table '{table}' using index '{index}'")
-    finally:
-        c.close()
-
-
-@app.command("reindex-concurrently")
-def reindex_concurrently(
-    ctx: typer.Context,
-    database: Annotated[str, typer.Argument(help="Target database")],
-    table: Annotated[Optional[str], typer.Option("--table", "-t", help="Reindex a specific table")] = None,
-    index: Annotated[Optional[str], typer.Option("--index", "-i", help="Reindex a specific index")] = None,
-) -> None:
-    """Rebuild indexes concurrently (non-blocking, PG 12+)."""
-    actx: AppContext = ctx.obj
-    out = actx.output
-
-    c = actx.get_client(database=database)
-    try:
-        # Check PG version >= 12 for CONCURRENTLY support
-        ver = c.fetchval("SHOW server_version_num")
-        if ver and int(ver) < 120000:
-            out.error("REINDEX CONCURRENTLY requires PostgreSQL 12 or later")
-            raise typer.Exit(1)
-
-        if index:
-            sql = f"REINDEX INDEX CONCURRENTLY {_quote_ident(index)}"
-            target = f"index '{index}'"
-        elif table:
-            sql = f"REINDEX TABLE CONCURRENTLY {_quote_ident(table)}"
-            target = f"table '{table}'"
-        else:
-            sql = f"REINDEX DATABASE CONCURRENTLY {_quote_ident(database)}"
-            target = f"database '{database}'"
-
-        out.info(f"Running: {sql}")
-        c.execute(sql)
-        out.success(f"REINDEX CONCURRENTLY completed on {target}")
     finally:
         c.close()
 

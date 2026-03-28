@@ -584,7 +584,7 @@ def _build_forecast(c, db: str, months: int, disk_gb: int | None) -> dict:
 # ---------------------------------------------------------------------------
 
 
-@app.command("rpo-rto-status")
+@app.command("rpo-rto")
 def rpo_rto_status(ctx: typer.Context) -> None:
     """Calculate actual RPO/RTO from backup status and replication state."""
     actx: AppContext = ctx.obj

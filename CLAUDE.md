@@ -155,28 +155,28 @@ Config stored at `~/.config/kodemeio/config.yaml` under `profiles.<name>.postgre
 | Group | Commands |
 |---|---|
 | `config` | init, add, use, remove, show, set, profiles, current, test |
-| `db` | list, create, drop, size, info |
-| `users` | list, create, drop, password, get, grant, revoke |
-| `health` | connectivity, version, uptime, connections, replication |
-| `dashboard` | databases, sizes, connections, long-running queries |
-| `query` | ad-hoc SQL execution (any database) |
-| `activity` | list connections, kill backends, lock contention |
+| `db` | list, create, drop, size, info, rename, copy, owner |
+| `users` | list, create, drop, password, get, grant, revoke, alter, grant-db, grant-schema, grant-table, default-privileges |
+| `health` | *(callback)* connectivity, version, uptime, connections, replication |
+| `dashboard` | *(callback)* databases, sizes, connections, long-running queries |
+| `query` | *(callback)* ad-hoc SQL execution (any database) |
+| `activity` | list connections, kill backends, locks |
 | `backup` | dump (pg_dump via SSH), restore (pg_restore via SSH), list |
 | `extensions` | list, install, uninstall |
-| `maintenance` | vacuum, analyze, reindex |
-| `perf` | overview, slow-queries, cache, locks, waits |
-| `pg-config` | list, show, set, reload |
-| `replication` | status, lag, promote, slots |
-| `security` | ssl-status, hba-rules, privileges, rls-status, rls-policies, superuser-audit, password-check |
-| `stats` | reset, analyze, info |
-| `tables` | list, describe, size, partitions, constraints |
+| `maintenance` | vacuum, analyze, reindex, autovacuum, freeze, cluster, checkpoint, frozen-xid |
+| `performance` | overview, slow-queries, cache, explain, settings, temp-files, progress |
+| `pg-config` | show, get, set, reset, reload, diff |
+| `replication` | status, lag, slots, create-slot, drop-slot, publications, subscriptions, promote, senders, receiver |
+| `security` | ssl, hba-rules, privileges, rls, rls-policies, superuser-audit, password-check |
+| `stats` | tables, indexes, bgwriter, replication, wal, io, database |
+| `tables` | list, describe, size, partitions, constraints, triggers, dependencies, toast, sequences |
 | `indexes` | list, bloat, duplicate, invalid, missing, create-concurrently, reindex-concurrently |
-| `schemas` | list, create, drop, privileges |
-| `pgbouncer` | list, config, stats |
+| `schemas` | list, create, drop, size |
+| `pgbouncer` | status, pools, clients, servers, databases, stats, reload, pause, resume |
 | `lint` | schema, indexes, permissions, all (--strict for CI exit codes) |
-| `automation` | maintenance-plan, alert-rules, report, baseline |
-| `dr` | verify-backup, test-failover, capacity-forecast, rpo-rto-status |
-| `pipeline` | gate (CI quality gate: lint+alerts+DR), health-report (combined report: pretty/json/markdown) |
+| `automation` | plan, alerts, report, baseline |
+| `dr` | verify-backup, test-failover, capacity-forecast, rpo-rto |
+| `pipeline` | gate (CI quality gate: lint+alerts+DR), report (combined report: pretty/json/markdown) |
 
 ### Connection Flow
 

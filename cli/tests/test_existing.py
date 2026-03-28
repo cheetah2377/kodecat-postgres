@@ -185,11 +185,11 @@ def test_maintenance_vacuum_sql():
 
 
 # ---------------------------------------------------------------------------
-# perf cache — mock pg_stat_database
+# performance cache — mock pg_stat_database
 # ---------------------------------------------------------------------------
 
 
-def test_perf_cache_hit_ratio():
+def test_performance_cache_hit_ratio():
     """Verify cache hit ratio calculation."""
     client = FakeClient()
     client.add_result(

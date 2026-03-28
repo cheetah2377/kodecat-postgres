@@ -149,7 +149,7 @@ def gate(
 # ---------------------------------------------------------------------------
 
 
-@app.command("health-report")
+@app.command("report")
 def health_report(
     ctx: typer.Context,
     database: Annotated[Optional[str], typer.Option("--db", "-d", help="Target database")] = None,

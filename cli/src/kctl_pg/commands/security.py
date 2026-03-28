@@ -12,7 +12,7 @@ from kctl_pg.core.exceptions import DatabaseError
 app = typer.Typer(help="Security management (SSL, HBA, privileges, RLS, auditing).")
 
 
-@app.command("ssl-status")
+@app.command("ssl")
 def ssl_status(ctx: typer.Context) -> None:
     """Show SSL connection status for all active connections."""
     actx: AppContext = ctx.obj
@@ -376,7 +376,7 @@ def privileges(
             c.close()
 
 
-@app.command("rls-status")
+@app.command("rls")
 def rls_status(
     ctx: typer.Context,
     database: Annotated[Optional[str], typer.Option("--db", "-d", help="Database name (default: current)")] = None,
