@@ -2,8 +2,6 @@
 
 Connects to remote PostgreSQL servers through an SSH tunnel
 using sshtunnel + psycopg3.
-
-# KCTL-COMMON: extractable (base pattern)
 """
 
 from __future__ import annotations

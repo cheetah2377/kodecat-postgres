@@ -321,9 +321,7 @@ def set_(
     ctx: typer.Context,
     key: Annotated[str, typer.Argument(help="Config key (e.g. host, port, user, password, ssh_host)")],
     value: Annotated[str, typer.Argument(help="Value to set")],
-    profile_arg: Annotated[
-        str | None, typer.Option("--profile-name", help="Target profile (default: active)")
-    ] = None,
+    profile_arg: Annotated[str | None, typer.Option("--profile-name", help="Target profile (default: active)")] = None,
 ) -> None:
     """Set a configuration value for the current service.
 
