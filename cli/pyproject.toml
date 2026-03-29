@@ -45,8 +45,6 @@ kctl-pg = "kctl_pg.cli:_run"
 [tool.hatch.build.targets.wheel]
 packages = ["src/kctl_pg"]
 
-[tool.uv.sources]
-kctl-common = { path = "/home/tgunawan/project/00-new-projects/kodemeio-app/kodemeio-platform/packages/kctl-common" }
 
 [tool.ruff]
 target-version = "py312"
