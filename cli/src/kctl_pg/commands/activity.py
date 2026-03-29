@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Annotated, Optional
+from typing import Annotated
 
 import typer
 
@@ -14,8 +14,10 @@ app = typer.Typer(help="Monitor connections and activity.")
 @app.command("list")
 def list_(
     ctx: typer.Context,
-    database: Annotated[Optional[str], typer.Option("--db", "-d", help="Filter by database")] = None,
-    state: Annotated[Optional[str], typer.Option("--state", help="Filter by state (active, idle, idle in transaction)")] = None,
+    database: Annotated[str | None, typer.Option("--db", "-d", help="Filter by database")] = None,
+    state: Annotated[
+        str | None, typer.Option("--state", help="Filter by state (active, idle, idle in transaction)")
+    ] = None,
 ) -> None:
     """List active connections."""
     actx: AppContext = ctx.obj
@@ -63,7 +65,15 @@ def list_(
 
     out.table(
         f"Connections ({len(rows_data)})",
-        [("PID", ""), ("Database", "cyan"), ("User", ""), ("Client", ""), ("State", ""), ("Duration", "yellow"), ("Query", "dim")],
+        [
+            ("PID", ""),
+            ("Database", "cyan"),
+            ("User", ""),
+            ("Client", ""),
+            ("State", ""),
+            ("Duration", "yellow"),
+            ("Query", "dim"),
+        ],
         rows,
         data_for_json=rows_data,
     )
@@ -73,7 +83,9 @@ def list_(
 def kill(
     ctx: typer.Context,
     pid: Annotated[int, typer.Argument(help="Backend PID to terminate")],
-    force: Annotated[bool, typer.Option("--force", help="Use pg_terminate_backend (instead of pg_cancel_backend)")] = False,
+    force: Annotated[
+        bool, typer.Option("--force", help="Use pg_terminate_backend (instead of pg_cancel_backend)")
+    ] = False,
 ) -> None:
     """Cancel or terminate a backend process."""
     actx: AppContext = ctx.obj
@@ -96,7 +108,7 @@ def kill(
 @app.command()
 def locks(
     ctx: typer.Context,
-    database: Annotated[Optional[str], typer.Option("--db", "-d", help="Filter by database")] = None,
+    database: Annotated[str | None, typer.Option("--db", "-d", help="Filter by database")] = None,
 ) -> None:
     """Show lock contention (blocked queries waiting for locks)."""
     actx: AppContext = ctx.obj
@@ -151,7 +163,14 @@ def locks(
 
     out.table(
         f"Lock Contention ({len(rows_data)})",
-        [("Blocked PID", "red"), ("User", ""), ("Blocked Query", "dim"), ("Blocking PID", "yellow"), ("User", ""), ("Blocking Query", "dim")],
+        [
+            ("Blocked PID", "red"),
+            ("User", ""),
+            ("Blocked Query", "dim"),
+            ("Blocking PID", "yellow"),
+            ("User", ""),
+            ("Blocking Query", "dim"),
+        ],
         rows,
         data_for_json=rows_data,
     )

@@ -4,12 +4,12 @@ from __future__ import annotations
 
 import subprocess
 from pathlib import Path
-from typing import Annotated, Optional
+from typing import Annotated
 
 import typer
 
 from kctl_pg.core.callbacks import AppContext
-from kctl_pg.core.config import resolve_active_profile_name, resolve_connection
+from kctl_pg.core.config import resolve_connection
 
 app = typer.Typer(help="Backup and restore databases via SSH.")
 
@@ -46,7 +46,7 @@ def dump(
     ctx: typer.Context,
     database: Annotated[str, typer.Argument(help="Database name to dump")],
     output: Annotated[
-        Optional[str], typer.Option("--output", "-o", help="Local output path (default: ./<db>_<date>.dump)")
+        str | None, typer.Option("--output", "-o", help="Local output path (default: ./<db>_<date>.dump)")
     ] = None,
     format_: Annotated[
         str, typer.Option("--format", "-F", help="Dump format: custom (c), plain (p), directory (d)")

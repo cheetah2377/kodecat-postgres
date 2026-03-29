@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Annotated, Optional
+from typing import Annotated
 
 import typer
 
@@ -14,7 +14,7 @@ app = typer.Typer(help="Manage PostgreSQL configuration (pg_settings).")
 @app.command()
 def show(
     ctx: typer.Context,
-    filter: Annotated[Optional[str], typer.Option("--filter", "-f", help="Filter settings by name pattern")] = None,
+    filter: Annotated[str | None, typer.Option("--filter", "-f", help="Filter settings by name pattern")] = None,
 ) -> None:
     """Show PostgreSQL settings (optionally filtered by name pattern)."""
     actx: AppContext = ctx.obj

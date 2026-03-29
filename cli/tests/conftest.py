@@ -3,11 +3,9 @@
 from __future__ import annotations
 
 from typing import Any
-from unittest.mock import MagicMock
 
 import pytest
 
-from kctl_pg.core.callbacks import AppContext
 from kctl_pg.core.output import Output
 
 

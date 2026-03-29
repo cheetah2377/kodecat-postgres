@@ -10,7 +10,6 @@ from kctl_pg.commands.pipeline import (
 )
 from tests.conftest import FakeClient
 
-
 # ---------------------------------------------------------------------------
 # Helper tests
 # ---------------------------------------------------------------------------

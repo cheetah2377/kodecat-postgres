@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Annotated, Optional
+from typing import Annotated
 
 import typer
 
@@ -175,7 +175,7 @@ def hba_rules(ctx: typer.Context) -> None:
 def privileges(
     ctx: typer.Context,
     role: Annotated[str, typer.Argument(help="Role name to inspect")],
-    database: Annotated[Optional[str], typer.Option("--db", "-d", help="Database name (default: current)")] = None,
+    database: Annotated[str | None, typer.Option("--db", "-d", help="Database name (default: current)")] = None,
 ) -> None:
     """Show privileges for a specific role (tables, routines, database-level)."""
     actx: AppContext = ctx.obj
@@ -379,7 +379,7 @@ def privileges(
 @app.command("rls")
 def rls_status(
     ctx: typer.Context,
-    database: Annotated[Optional[str], typer.Option("--db", "-d", help="Database name (default: current)")] = None,
+    database: Annotated[str | None, typer.Option("--db", "-d", help="Database name (default: current)")] = None,
 ) -> None:
     """Show tables with Row-Level Security (RLS) enabled."""
     actx: AppContext = ctx.obj
@@ -444,8 +444,8 @@ def rls_status(
 @app.command("rls-policies")
 def rls_policies(
     ctx: typer.Context,
-    database: Annotated[Optional[str], typer.Option("--db", "-d", help="Database name (default: current)")] = None,
-    table: Annotated[Optional[str], typer.Option("--table", "-t", help="Filter by table name")] = None,
+    database: Annotated[str | None, typer.Option("--db", "-d", help="Database name (default: current)")] = None,
+    table: Annotated[str | None, typer.Option("--table", "-t", help="Filter by table name")] = None,
 ) -> None:
     """Show RLS policies (name, table, command, roles, expressions)."""
     actx: AppContext = ctx.obj

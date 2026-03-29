@@ -2,13 +2,13 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
-from typing import Annotated, Optional
+from datetime import UTC, datetime
+from typing import Annotated
 
 import typer
 
-from kctl_pg.core.callbacks import AppContext
 from kctl_pg.commands.lint import _check_indexes, _check_permissions, _check_schema
+from kctl_pg.core.callbacks import AppContext
 
 app = typer.Typer(help="Pipeline orchestration: quality gates, combined health reports.")
 
@@ -21,7 +21,7 @@ app = typer.Typer(help="Pipeline orchestration: quality gates, combined health r
 @app.command()
 def gate(
     ctx: typer.Context,
-    database: Annotated[Optional[str], typer.Option("--db", "-d", help="Target database")] = None,
+    database: Annotated[str | None, typer.Option("--db", "-d", help="Target database")] = None,
     strict: Annotated[bool, typer.Option("--strict", help="Fail on warnings too")] = False,
     min_scans: Annotated[int, typer.Option("--min-scans", help="Unused index threshold")] = 50,
 ) -> None:
@@ -71,7 +71,7 @@ def gate(
     # --- Aggregate result ---
     gate_result = {
         "database": db,
-        "timestamp": datetime.now(timezone.utc).isoformat(),
+        "timestamp": datetime.now(UTC).isoformat(),
         "lint": {
             "status": lint_status,
             "errors": lint_errors,
@@ -152,7 +152,7 @@ def gate(
 @app.command("report")
 def health_report(
     ctx: typer.Context,
-    database: Annotated[Optional[str], typer.Option("--db", "-d", help="Target database")] = None,
+    database: Annotated[str | None, typer.Option("--db", "-d", help="Target database")] = None,
     fmt: Annotated[str, typer.Option("--format", "-f", help="Output format: pretty, json, markdown")] = "pretty",
 ) -> None:
     """Comprehensive health report combining all checks."""
@@ -466,7 +466,7 @@ def _build_health_report(actx: AppContext, db: str) -> dict:
 
     return {
         "database": db,
-        "timestamp": datetime.now(timezone.utc).isoformat(),
+        "timestamp": datetime.now(UTC).isoformat(),
         "server": {
             "version": version,
             "uptime": uptime,

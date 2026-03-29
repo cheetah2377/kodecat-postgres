@@ -2,10 +2,8 @@
 
 from __future__ import annotations
 
-from kctl_pg.commands.lint import _check_schema, _check_indexes, _check_permissions, _finding
-from kctl_pg.commands.dr import _format_duration, _pretty_bytes, _rpo_rating, _rto_rating
+from kctl_pg.commands.lint import _check_indexes, _check_permissions, _check_schema, _finding
 from tests.conftest import FakeClient
-
 
 # ---------------------------------------------------------------------------
 # db list — mock pg_database query

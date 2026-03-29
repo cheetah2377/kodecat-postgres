@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Annotated, Optional
+from typing import Annotated
 
 import typer
 
@@ -359,7 +359,7 @@ def slot_drop(
 @app.command()
 def publications(
     ctx: typer.Context,
-    database: Annotated[Optional[str], typer.Option("--db", "-d", help="Database name (default: current)")] = None,
+    database: Annotated[str | None, typer.Option("--db", "-d", help="Database name (default: current)")] = None,
 ) -> None:
     """Show publications and their tables."""
     actx: AppContext = ctx.obj
@@ -441,7 +441,7 @@ def publications(
 @app.command()
 def subscriptions(
     ctx: typer.Context,
-    database: Annotated[Optional[str], typer.Option("--db", "-d", help="Database name (default: current)")] = None,
+    database: Annotated[str | None, typer.Option("--db", "-d", help="Database name (default: current)")] = None,
 ) -> None:
     """Show subscriptions and their status."""
     actx: AppContext = ctx.obj

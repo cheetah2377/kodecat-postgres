@@ -7,7 +7,7 @@ Uses service-scoped config: each profile contains per-service sections.
 from __future__ import annotations
 
 import os
-from typing import Annotated, Optional
+from typing import Annotated
 
 import typer
 
@@ -54,15 +54,15 @@ def _test_connection(config: ServiceConfig) -> tuple[bool, str]:
 @app.command()
 def init(
     ctx: typer.Context,
-    host: Annotated[Optional[str], typer.Option("--host", help="PostgreSQL host (private IP).")] = None,
+    host: Annotated[str | None, typer.Option("--host", help="PostgreSQL host (private IP).")] = None,
     port: Annotated[int, typer.Option("--port", help="PostgreSQL port.")] = 5432,
-    user: Annotated[Optional[str], typer.Option("--user", "-U", help="PostgreSQL user.")] = None,
-    password: Annotated[Optional[str], typer.Option("--password", help="PostgreSQL password.")] = None,
-    ssh_host: Annotated[Optional[str], typer.Option("--ssh-host", help="SSH host (public IP).")] = None,
+    user: Annotated[str | None, typer.Option("--user", "-U", help="PostgreSQL user.")] = None,
+    password: Annotated[str | None, typer.Option("--password", help="PostgreSQL password.")] = None,
+    ssh_host: Annotated[str | None, typer.Option("--ssh-host", help="SSH host (public IP).")] = None,
     ssh_port: Annotated[int, typer.Option("--ssh-port", help="SSH port.")] = 22,
     ssh_user: Annotated[str, typer.Option("--ssh-user", help="SSH username.")] = "root",
     ssh_key: Annotated[str, typer.Option("--ssh-key", help="SSH private key path.")] = "~/.ssh/id_ed25519",
-    name: Annotated[Optional[str], typer.Option("--name", "-n", help="Profile name.")] = None,
+    name: Annotated[str | None, typer.Option("--name", "-n", help="Profile name.")] = None,
 ) -> None:
     """Initialize CLI configuration (interactive if no flags given)."""
     actx: AppContext = ctx.obj
@@ -112,15 +112,15 @@ def init(
 def add(
     ctx: typer.Context,
     name: Annotated[str, typer.Argument(help="Profile name (e.g. abcfood, staging)")],
-    host: Annotated[Optional[str], typer.Option("--host", help="PostgreSQL host.")] = None,
+    host: Annotated[str | None, typer.Option("--host", help="PostgreSQL host.")] = None,
     port: Annotated[int, typer.Option("--port", help="PostgreSQL port.")] = 5432,
-    user: Annotated[Optional[str], typer.Option("--user", "-U", help="PostgreSQL user.")] = None,
-    password: Annotated[Optional[str], typer.Option("--password", help="PostgreSQL password.")] = None,
-    ssh_host: Annotated[Optional[str], typer.Option("--ssh-host", help="SSH host.")] = None,
+    user: Annotated[str | None, typer.Option("--user", "-U", help="PostgreSQL user.")] = None,
+    password: Annotated[str | None, typer.Option("--password", help="PostgreSQL password.")] = None,
+    ssh_host: Annotated[str | None, typer.Option("--ssh-host", help="SSH host.")] = None,
     ssh_port: Annotated[int, typer.Option("--ssh-port", help="SSH port.")] = 22,
     ssh_user: Annotated[str, typer.Option("--ssh-user", help="SSH username.")] = "root",
     ssh_key: Annotated[str, typer.Option("--ssh-key", help="SSH private key path.")] = "~/.ssh/id_ed25519",
-    databases: Annotated[Optional[str], typer.Option("--databases", help="Comma-separated database list.")] = None,
+    databases: Annotated[str | None, typer.Option("--databases", help="Comma-separated database list.")] = None,
     set_default: Annotated[bool, typer.Option("--default", help="Set as default profile.")] = False,
 ) -> None:
     """Add or update a profile's PostgreSQL connection.
@@ -216,7 +216,9 @@ def remove_(
     ctx: typer.Context,
     name: Annotated[str, typer.Argument(help="Profile name to remove")],
     force: Annotated[bool, typer.Option("--force", help="Skip confirmation")] = False,
-    service_only: Annotated[bool, typer.Option("--service-only", help="Only remove postgres config, keep other services")] = False,
+    service_only: Annotated[
+        bool, typer.Option("--service-only", help="Only remove postgres config, keep other services")
+    ] = False,
 ) -> None:
     """Remove a profile or just its PostgreSQL config."""
     actx: AppContext = ctx.obj
@@ -272,12 +274,17 @@ def show(ctx: typer.Context) -> None:
 
     sections: list[tuple[str, list[tuple[str, str]]]] = []
 
-    sections.append(("General", [
-        ("Config file", str(CONFIG_FILE)),
-        ("Default profile", default),
-        ("Total profiles", str(len(all_profiles))),
-        ("This CLI", f"kctl-pg -> service key: {SERVICE_KEY}"),
-    ]))
+    sections.append(
+        (
+            "General",
+            [
+                ("Config file", str(CONFIG_FILE)),
+                ("Default profile", default),
+                ("Total profiles", str(len(all_profiles))),
+                ("This CLI", f"kctl-pg -> service key: {SERVICE_KEY}"),
+            ],
+        )
+    )
 
     for pname in all_profiles:
         marker = " [green](default)[/green]" if pname == default else ""
@@ -314,7 +321,9 @@ def set_(
     ctx: typer.Context,
     key: Annotated[str, typer.Argument(help="Config key (e.g. host, port, user, password, ssh_host)")],
     value: Annotated[str, typer.Argument(help="Value to set")],
-    profile_arg: Annotated[Optional[str], typer.Option("--profile-name", help="Target profile (default: active)")] = None,
+    profile_arg: Annotated[
+        str | None, typer.Option("--profile-name", help="Target profile (default: active)")
+    ] = None,
 ) -> None:
     """Set a configuration value for the current service.
 
@@ -387,18 +396,29 @@ def profiles(ctx: typer.Context) -> None:
 
         other_str = ", ".join(other_services) if other_services else "[dim]-[/dim]"
 
-        rows.append([pname, f"{svc.host}:{svc.port}" if svc.host else "-", svc.ssh_host or "-", conn_status, other_str, status_marker])
-        json_data.append({
-            "name": pname,
-            "host": svc.host,
-            "port": svc.port,
-            "ssh_host": svc.ssh_host,
-            "connected": ok,
-            "version": version if ok else None,
-            "other_services": other_services,
-            "active": is_active,
-            "default": pname == default,
-        })
+        rows.append(
+            [
+                pname,
+                f"{svc.host}:{svc.port}" if svc.host else "-",
+                svc.ssh_host or "-",
+                conn_status,
+                other_str,
+                status_marker,
+            ]
+        )
+        json_data.append(
+            {
+                "name": pname,
+                "host": svc.host,
+                "port": svc.port,
+                "ssh_host": svc.ssh_host,
+                "connected": ok,
+                "version": version if ok else None,
+                "other_services": other_services,
+                "active": is_active,
+                "default": pname == default,
+            }
+        )
 
     out.table(
         "Profiles",
@@ -432,51 +452,64 @@ def current(ctx: typer.Context) -> None:
         source = "KCTL_PG_PROFILE env var"
 
     sections: list[tuple[str, list[tuple[str, str]]]] = [
-        ("Active Connection", [
-            ("Profile", active),
-            ("Service", SERVICE_KEY),
-            ("Source", source),
-            ("Host", f"{resolved.host}:{resolved.port}" if resolved.host else "[red]not set[/red]"),
-            ("User", resolved.user),
-            ("Password", _mask_secret(resolved.password)),
-            ("SSH", f"{resolved.ssh_user}@{resolved.ssh_host}:{resolved.ssh_port}" if resolved.ssh_host else "[red]not set[/red]"),
-            ("SSH Key", resolved.ssh_key),
-            ("Status", f"[green]Connected -- PostgreSQL {version}[/green]" if ok else f"[red]{version}[/red]"),
-        ]),
+        (
+            "Active Connection",
+            [
+                ("Profile", active),
+                ("Service", SERVICE_KEY),
+                ("Source", source),
+                ("Host", f"{resolved.host}:{resolved.port}" if resolved.host else "[red]not set[/red]"),
+                ("User", resolved.user),
+                ("Password", _mask_secret(resolved.password)),
+                (
+                    "SSH",
+                    f"{resolved.ssh_user}@{resolved.ssh_host}:{resolved.ssh_port}"
+                    if resolved.ssh_host
+                    else "[red]not set[/red]",
+                ),
+                ("SSH Key", resolved.ssh_key),
+                ("Status", f"[green]Connected -- PostgreSQL {version}[/green]" if ok else f"[red]{version}[/red]"),
+            ],
+        ),
     ]
 
     if resolved.databases:
-        sections.append(("Configured Databases", [
-            (db, "") for db in resolved.databases
-        ]))
+        sections.append(("Configured Databases", [(db, "") for db in resolved.databases]))
 
     # Other services in this profile
     all_services = get_all_services_in_profile(active)
     other = {k: v for k, v in all_services.items() if k != SERVICE_KEY and isinstance(v, dict)}
     if other:
-        sections.append(("Other Services in Profile", [
-            (svc_name, v.get("url", v.get("host", "(no url)"))) for svc_name, v in other.items()
-        ]))
+        sections.append(
+            (
+                "Other Services in Profile",
+                [(svc_name, v.get("url", v.get("host", "(no url)"))) for svc_name, v in other.items()],
+            )
+        )
 
     # Other profiles
     all_profile_names = [p for p in get_profile_names() if p != active]
     if all_profile_names:
-        sections.append(("Other Profiles", [
-            (p, f"{get_service_config(p).host or '(no postgres)'}") for p in all_profile_names
-        ]))
+        sections.append(
+            ("Other Profiles", [(p, f"{get_service_config(p).host or '(no postgres)'}") for p in all_profile_names])
+        )
 
-    out.detail("Current Profile", sections, data_for_json={
-        "profile": active,
-        "service": SERVICE_KEY,
-        "source": source,
-        "host": resolved.host,
-        "port": resolved.port,
-        "ssh_host": resolved.ssh_host,
-        "user": resolved.user,
-        "connected": ok,
-        "version": version if ok else None,
-        "databases": resolved.databases,
-    })
+    out.detail(
+        "Current Profile",
+        sections,
+        data_for_json={
+            "profile": active,
+            "service": SERVICE_KEY,
+            "source": source,
+            "host": resolved.host,
+            "port": resolved.port,
+            "ssh_host": resolved.ssh_host,
+            "user": resolved.user,
+            "connected": ok,
+            "version": version if ok else None,
+            "databases": resolved.databases,
+        },
+    )
 
 
 @app.command()
@@ -498,12 +531,17 @@ def test(ctx: typer.Context) -> None:
 
     out.detail(
         "Connection Test",
-        [("Result", [
-            ("Profile", active),
-            ("Service", SERVICE_KEY),
-            ("Status", "[green]Connected[/green]"),
-            ("Version", version),
-            ("Full Version", full_version),
-        ])],
+        [
+            (
+                "Result",
+                [
+                    ("Profile", active),
+                    ("Service", SERVICE_KEY),
+                    ("Status", "[green]Connected[/green]"),
+                    ("Version", version),
+                    ("Full Version", full_version),
+                ],
+            )
+        ],
         data_for_json={"version": version, "full_version": full_version, "connected": True},
     )

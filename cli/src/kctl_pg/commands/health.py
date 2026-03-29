@@ -41,18 +41,24 @@ def health(ctx: typer.Context) -> None:
     is_in_recovery = c.fetchval("SELECT pg_is_in_recovery()")
 
     sections = [
-        ("Server", [
-            ("Status", "[green]UP[/green]"),
-            ("Version", version),
-            ("Uptime", uptime_str),
-            ("Role", "Standby (read replica)" if is_in_recovery else "Primary"),
-        ]),
-        ("Connections", [
-            ("Total", f"{conns['total']} / {conns['max_conns']}" if conns else "unknown"),
-            ("Active", str(conns["active"]) if conns else "0"),
-            ("Idle", str(conns["idle"]) if conns else "0"),
-            ("Idle in TX", str(conns["idle_in_tx"]) if conns else "0"),
-        ]),
+        (
+            "Server",
+            [
+                ("Status", "[green]UP[/green]"),
+                ("Version", version),
+                ("Uptime", uptime_str),
+                ("Role", "Standby (read replica)" if is_in_recovery else "Primary"),
+            ],
+        ),
+        (
+            "Connections",
+            [
+                ("Total", f"{conns['total']} / {conns['max_conns']}" if conns else "unknown"),
+                ("Active", str(conns["active"]) if conns else "0"),
+                ("Idle", str(conns["idle"]) if conns else "0"),
+                ("Idle in TX", str(conns["idle_in_tx"]) if conns else "0"),
+            ],
+        ),
     ]
 
     # Check replication if primary
@@ -62,15 +68,24 @@ def health(ctx: typer.Context) -> None:
             FROM pg_stat_replication
         """)
         if replicas:
-            sections.append(("Replication", [
-                (str(r["client_addr"]), f"state={r['state']} sent={r['sent_lsn']} replay={r['replay_lsn']}")
-                for r in replicas
-            ]))
+            sections.append(
+                (
+                    "Replication",
+                    [
+                        (str(r["client_addr"]), f"state={r['state']} sent={r['sent_lsn']} replay={r['replay_lsn']}")
+                        for r in replicas
+                    ],
+                )
+            )
 
-    out.detail("PostgreSQL Health", sections, data_for_json={
-        "status": "up",
-        "version": version,
-        "uptime": uptime_str,
-        "is_replica": is_in_recovery,
-        "connections": dict(conns) if conns else {},
-    })
+    out.detail(
+        "PostgreSQL Health",
+        sections,
+        data_for_json={
+            "status": "up",
+            "version": version,
+            "uptime": uptime_str,
+            "is_replica": is_in_recovery,
+            "connections": dict(conns) if conns else {},
+        },
+    )

@@ -2,12 +2,11 @@
 
 from __future__ import annotations
 
-from typing import Annotated, Optional
+from typing import Annotated
 
 import typer
 
 from kctl_pg.core.callbacks import AppContext
-from kctl_pg.core.exceptions import DatabaseError
 
 app = typer.Typer(help="Manage databases.")
 
@@ -46,7 +45,7 @@ def list_(ctx: typer.Context) -> None:
 def create(
     ctx: typer.Context,
     name: Annotated[str, typer.Argument(help="Database name")],
-    owner: Annotated[Optional[str], typer.Option("--owner", "-O", help="Database owner")] = None,
+    owner: Annotated[str | None, typer.Option("--owner", "-O", help="Database owner")] = None,
     encoding: Annotated[str, typer.Option("--encoding", help="Character encoding")] = "UTF8",
 ) -> None:
     """Create a new database."""
@@ -279,7 +278,7 @@ def copy(
     ctx: typer.Context,
     source: Annotated[str, typer.Argument(help="Source database (used as template)")],
     target: Annotated[str, typer.Argument(help="New database name")],
-    owner: Annotated[Optional[str], typer.Option("--owner", "-O", help="Owner of the new database")] = None,
+    owner: Annotated[str | None, typer.Option("--owner", "-O", help="Owner of the new database")] = None,
 ) -> None:
     """Copy a database using CREATE DATABASE ... TEMPLATE (terminates connections to source)."""
     actx: AppContext = ctx.obj

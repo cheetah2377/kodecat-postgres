@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "kctl-pg"
-version = "0.1.0"
+version = "0.2.0"
 description = "Kodemeio PostgreSQL CLI - manage PostgreSQL servers via SSH tunnel"
 readme = "README.md"
 license = "MIT"
@@ -21,6 +21,7 @@ classifiers = [
     "Topic :: Database",
 ]
 dependencies = [
+    "kctl-common>=0.3.0",
     "typer>=0.15.0",
     "psycopg[binary]>=3.2.0",
     "sshtunnel>=0.4.0",
@@ -39,17 +40,20 @@ dev = [
 ]
 
 [project.scripts]
-kctl-pg = "kctl_pg.cli:app"
+kctl-pg = "kctl_pg.cli:_run"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/kctl_pg"]
+
+[tool.uv.sources]
+kctl-common = { path = "/home/tgunawan/project/00-new-projects/kodemeio-app/kodemeio-platform/packages/kctl-common" }
 
 [tool.ruff]
 target-version = "py312"
 line-length = 120
 
 [tool.ruff.lint]
-select = ["E", "F", "I", "W", "UP", "B", "SIM"]
+select = ["E", "F", "I", "W", "UP", "B", "SIM", "N"]
 
 [tool.mypy]
 python_version = "3.12"

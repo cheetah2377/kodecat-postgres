@@ -1,7 +1,7 @@
 """Profile management and configuration resolution for kctl-pg.
 
-Shared config at ~/.config/kodemeio/config.yaml supports multiple services.
-Each kctl-* CLI declares a SERVICE_KEY and reads its own section within a profile.
+Delegates generic config operations to kctl-common. Keeps PostgreSQL-specific
+ServiceConfig model and resolve_connection() logic local.
 
 Config format:
   profiles:
@@ -18,27 +18,36 @@ Config format:
         databases:
           - authentik
           - odoo
-      authentik:             # <- kctl-ak reads this
-        url: https://auth.kodeme.io
-        token: <token>
-
-# KCTL-COMMON: extractable
 """
 
 from __future__ import annotations
 
 import os
-from pathlib import Path
-from typing import Any
 
-import yaml
+# Re-export generic config utilities from kctl-common
+from kctl_common.config import (
+    CONFIG_DIR,
+    CONFIG_FILE,
+    ConfigFile,
+    get_all_services_in_profile,
+    get_default_profile,
+    get_profile_names,
+    load_config,
+    load_raw_config,
+    remove_profile,
+    save_raw_config,
+    set_default_profile,
+)
+from kctl_common.config import get_service_config as _get_service_config_raw
+from kctl_common.config import resolve_active_profile_name as _resolve_active_profile_name
+from kctl_common.config import set_service_config as _set_service_config_raw
 from pydantic import BaseModel
-
-CONFIG_DIR = Path.home() / ".config" / "kodemeio"
-CONFIG_FILE = CONFIG_DIR / "config.yaml"
 
 # This CLI's service key.
 SERVICE_KEY = "postgres"
+
+# Env prefix for profile resolution.
+_ENV_PREFIX = "KCTL_PG"
 
 
 class ServiceConfig(BaseModel):
@@ -55,158 +64,30 @@ class ServiceConfig(BaseModel):
     databases: list[str] = []
 
 
-class ConfigFile(BaseModel):
-    default_profile: str = "default"
-    profiles: dict[str, dict[str, Any]] = {}
-
-
-def load_raw_config() -> dict:
-    """Load raw YAML config as dict."""
-    if not CONFIG_FILE.exists():
-        return {}
-    try:
-        with open(CONFIG_FILE) as f:
-            return yaml.safe_load(f) or {}
-    except Exception:
-        return {}
-
-
-def save_raw_config(data: dict) -> None:
-    """Save raw dict to config YAML."""
-    CONFIG_DIR.mkdir(parents=True, exist_ok=True)
-    with open(CONFIG_FILE, "w") as f:
-        yaml.dump(data, f, default_flow_style=False, sort_keys=False)
-
-
-def load_config() -> ConfigFile:
-    """Load config file."""
-    data = load_raw_config()
-    return ConfigFile(
-        default_profile=data.get("default_profile", "default"),
-        profiles=data.get("profiles", {}),
-    )
-
-
-def _is_service_scoped(profile_data: dict) -> bool:
-    """Check if a profile uses service-scoped format (new) vs flat format (old).
-
-    New format: profiles.production.postgres.host
-    Old format: profiles.production.host
-    """
-    for key, val in profile_data.items():
-        if isinstance(val, dict) and key not in ("smtp",):
-            return True
-    return False
-
-
 def get_service_config(profile_name: str) -> ServiceConfig:
-    """Get this CLI's service config from a profile.
-
-    Supports both formats:
-    - New (scoped): profiles.<name>.postgres.host
-    - Old (flat):   profiles.<name>.host  (backward compat)
-    """
-    cfg = load_config()
-    profile_data = cfg.profiles.get(profile_name, {})
-
-    if not profile_data:
+    """Get PostgreSQL service config from a profile."""
+    raw = _get_service_config_raw(
+        profile_name,
+        SERVICE_KEY,
+        valid_fields=list(ServiceConfig.model_fields.keys()),
+    )
+    if not raw:
         return ServiceConfig()
-
-    if _is_service_scoped(profile_data):
-        svc_data = profile_data.get(SERVICE_KEY, {})
-        if isinstance(svc_data, dict):
-            return ServiceConfig(**svc_data)
-        return ServiceConfig()
-    else:
-        return ServiceConfig(**{
-            k: v for k, v in profile_data.items()
-            if k in ServiceConfig.model_fields
-        })
+    return ServiceConfig(**raw)
 
 
 def set_service_config(profile_name: str, svc_config: ServiceConfig) -> None:
-    """Write this CLI's service config into a profile (always scoped format)."""
-    data = load_raw_config()
-    if "profiles" not in data:
-        data["profiles"] = {}
-    if profile_name not in data["profiles"]:
-        data["profiles"][profile_name] = {}
-
-    profile = data["profiles"][profile_name]
-
-    # If old flat format, migrate to scoped
-    if not _is_service_scoped(profile):
-        old_data = dict(profile)
-        profile.clear()
-        profile[SERVICE_KEY] = old_data
-
-    # Write service config
+    """Write PostgreSQL service config into a profile."""
     svc_data = svc_config.model_dump(exclude_defaults=False)
     # Clean empty optional fields
     if not svc_data.get("databases"):
         svc_data.pop("databases", None)
-
-    profile[SERVICE_KEY] = svc_data
-    save_raw_config(data)
+    _set_service_config_raw(profile_name, SERVICE_KEY, svc_data)
 
 
-def get_profile_names() -> list[str]:
-    """Get all profile names."""
-    cfg = load_config()
-    return list(cfg.profiles.keys())
-
-
-def get_all_services_in_profile(profile_name: str) -> dict[str, dict]:
-    """Get all service configs in a profile (for display)."""
-    cfg = load_config()
-    profile_data = cfg.profiles.get(profile_name, {})
-
-    if _is_service_scoped(profile_data):
-        return {k: v for k, v in profile_data.items() if isinstance(v, dict)}
-    else:
-        return {SERVICE_KEY: profile_data}
-
-
-def get_default_profile() -> str:
-    """Get the default profile name."""
-    cfg = load_config()
-    return cfg.default_profile
-
-
-def set_default_profile(name: str) -> None:
-    """Set the default profile."""
-    data = load_raw_config()
-    data["default_profile"] = name
-    save_raw_config(data)
-
-
-def remove_profile(name: str) -> None:
-    """Remove a profile entirely."""
-    data = load_raw_config()
-    profiles = data.get("profiles", {})
-    profiles.pop(name, None)
-    if data.get("default_profile") == name:
-        data["default_profile"] = next(iter(profiles), "default")
-    save_raw_config(data)
-
-
-def _expand_env(value: str) -> str:
-    """Expand ${ENV_VAR} references in config values."""
-    if value.startswith("${") and value.endswith("}"):
-        env_name = value[2:-1]
-        return os.environ.get(env_name, "")
-    return value
-
-
-def resolve_active_profile_name(
-    profile_name: str | None = None,
-) -> str:
+def resolve_active_profile_name(profile_name: str | None = None) -> str:
     """Resolve the active profile name from all sources."""
-    if profile_name:
-        return profile_name
-    if env := os.environ.get("KCTL_PG_PROFILE"):
-        return env
-    return get_default_profile()
+    return _resolve_active_profile_name(profile_name, _ENV_PREFIX)
 
 
 def resolve_connection(
@@ -227,10 +108,6 @@ def resolve_connection(
     # 4. Config file profile
     pname = resolve_active_profile_name(profile_name)
     svc = get_service_config(pname)
-
-    # Expand env vars in password
-    if svc.password:
-        svc.password = _expand_env(svc.password)
 
     # 3. Standard PG env vars
     if env_host := os.environ.get("PGHOST"):
@@ -265,3 +142,24 @@ def resolve_connection(
         svc.password = password_override
 
     return svc
+
+
+__all__ = [
+    "CONFIG_DIR",
+    "CONFIG_FILE",
+    "ConfigFile",
+    "SERVICE_KEY",
+    "ServiceConfig",
+    "get_all_services_in_profile",
+    "get_default_profile",
+    "get_profile_names",
+    "get_service_config",
+    "load_config",
+    "load_raw_config",
+    "remove_profile",
+    "resolve_active_profile_name",
+    "resolve_connection",
+    "save_raw_config",
+    "set_default_profile",
+    "set_service_config",
+]

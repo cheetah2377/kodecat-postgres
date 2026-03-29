@@ -18,8 +18,8 @@ from sshtunnel import SSHTunnelForwarder
 from kctl_pg.core.config import ServiceConfig
 from kctl_pg.core.exceptions import (
     AuthenticationError,
-    ConnectionError as KctlConnectionError,
     DatabaseError,
+    KctlConnectionError,
     SSHTunnelError,
 )
 

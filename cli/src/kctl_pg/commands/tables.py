@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Annotated, Optional
+from typing import Annotated
 
 import typer
 
@@ -26,7 +26,7 @@ def _format_ts(ts: object) -> str:
 @app.command("list")
 def list_tables(
     ctx: typer.Context,
-    database: Annotated[Optional[str], typer.Option("--db", "-d", help="Target database")] = None,
+    database: Annotated[str | None, typer.Option("--db", "-d", help="Target database")] = None,
     schema: Annotated[str, typer.Option("--schema", "-s", help="Schema to list tables from")] = "public",
 ) -> None:
     """List tables with sizes in a database."""
@@ -98,7 +98,7 @@ def list_tables(
 def describe(
     ctx: typer.Context,
     table: Annotated[str, typer.Argument(help="Table name to describe")],
-    database: Annotated[Optional[str], typer.Option("--db", "-d", help="Target database")] = None,
+    database: Annotated[str | None, typer.Option("--db", "-d", help="Target database")] = None,
     schema: Annotated[str, typer.Option("--schema", "-s", help="Table schema")] = "public",
 ) -> None:
     """Show table structure: columns, types, constraints, defaults."""
@@ -241,7 +241,7 @@ def describe(
 @app.command()
 def size(
     ctx: typer.Context,
-    database: Annotated[Optional[str], typer.Option("--db", "-d", help="Target database")] = None,
+    database: Annotated[str | None, typer.Option("--db", "-d", help="Target database")] = None,
     top: Annotated[int, typer.Option("--top", "-n", help="Number of tables to show")] = 20,
 ) -> None:
     """Show table sizes with breakdown (table, toast, indexes)."""
@@ -312,7 +312,7 @@ def size(
 def partitions(
     ctx: typer.Context,
     table: Annotated[str, typer.Argument(help="Parent table name")],
-    database: Annotated[Optional[str], typer.Option("--db", "-d", help="Target database")] = None,
+    database: Annotated[str | None, typer.Option("--db", "-d", help="Target database")] = None,
     schema: Annotated[str, typer.Option("--schema", "-s", help="Table schema")] = "public",
 ) -> None:
     """Show partition children and their bounds."""
@@ -412,7 +412,7 @@ def partitions(
 def constraints(
     ctx: typer.Context,
     table: Annotated[str, typer.Argument(help="Table name")],
-    database: Annotated[Optional[str], typer.Option("--db", "-d", help="Target database")] = None,
+    database: Annotated[str | None, typer.Option("--db", "-d", help="Target database")] = None,
     schema: Annotated[str, typer.Option("--schema", "-s", help="Table schema")] = "public",
 ) -> None:
     """Show all constraints on a table (PK, FK, UNIQUE, CHECK)."""
@@ -490,7 +490,7 @@ def constraints(
 def triggers(
     ctx: typer.Context,
     table: Annotated[str, typer.Argument(help="Table name")],
-    database: Annotated[Optional[str], typer.Option("--db", "-d", help="Target database")] = None,
+    database: Annotated[str | None, typer.Option("--db", "-d", help="Target database")] = None,
     schema: Annotated[str, typer.Option("--schema", "-s", help="Table schema")] = "public",
 ) -> None:
     """Show triggers on a table with event, function, and enabled status."""
@@ -573,7 +573,7 @@ def triggers(
 def dependencies(
     ctx: typer.Context,
     table: Annotated[str, typer.Argument(help="Table name")],
-    database: Annotated[Optional[str], typer.Option("--db", "-d", help="Target database")] = None,
+    database: Annotated[str | None, typer.Option("--db", "-d", help="Target database")] = None,
     schema: Annotated[str, typer.Option("--schema", "-s", help="Table schema")] = "public",
 ) -> None:
     """Show foreign key references to and from a table."""
@@ -724,7 +724,7 @@ def dependencies(
 def toast(
     ctx: typer.Context,
     table: Annotated[str, typer.Argument(help="Table name")],
-    database: Annotated[Optional[str], typer.Option("--db", "-d", help="Target database")] = None,
+    database: Annotated[str | None, typer.Option("--db", "-d", help="Target database")] = None,
     schema: Annotated[str, typer.Option("--schema", "-s", help="Table schema")] = "public",
 ) -> None:
     """Show TOAST table statistics for a table."""
@@ -837,7 +837,7 @@ def toast(
 @app.command()
 def sequences(
     ctx: typer.Context,
-    database: Annotated[Optional[str], typer.Option("--db", "-d", help="Target database")] = None,
+    database: Annotated[str | None, typer.Option("--db", "-d", help="Target database")] = None,
     near_max: Annotated[bool, typer.Option("--near-max", help="Only show sequences >80%% used")] = False,
 ) -> None:
     """Show sequences with current value and percentage used."""

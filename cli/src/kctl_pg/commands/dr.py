@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
-from typing import Annotated, Optional
+from datetime import UTC, datetime
+from typing import Annotated
 
 import typer
 
@@ -21,13 +21,13 @@ app = typer.Typer(help="Disaster recovery: backup verification, failover testing
 def verify_backup(
     ctx: typer.Context,
     backup_file: Annotated[str, typer.Argument(help="Backup file path on the server (pg_dump format)")],
-    database: Annotated[Optional[str], typer.Option("--db", "-d", help="Source database for schema ref")] = None,
+    database: Annotated[str | None, typer.Option("--db", "-d", help="Source database for schema ref")] = None,
 ) -> None:
     """Restore backup to a temp database, run integrity checks, then drop it."""
     actx: AppContext = ctx.obj
     out = actx.output
     db = database or "postgres"
-    temp_db = f"_dr_verify_{datetime.now(timezone.utc).strftime('%Y%m%d_%H%M%S')}"
+    temp_db = f"_dr_verify_{datetime.now(UTC).strftime('%Y%m%d_%H%M%S')}"
 
     c = actx.client
     results: list[dict] = []
@@ -396,9 +396,9 @@ def test_failover(
 @app.command("capacity-forecast")
 def capacity_forecast(
     ctx: typer.Context,
-    database: Annotated[Optional[str], typer.Option("--db", "-d", help="Target database")] = None,
+    database: Annotated[str | None, typer.Option("--db", "-d", help="Target database")] = None,
     months: Annotated[int, typer.Option("--months", "-m", help="Forecast period in months")] = 6,
-    disk_gb: Annotated[Optional[int], typer.Option("--disk-gb", help="Total disk capacity in GB")] = None,
+    disk_gb: Annotated[int | None, typer.Option("--disk-gb", help="Total disk capacity in GB")] = None,
 ) -> None:
     """Project storage growth based on table sizes and transaction rates."""
     actx: AppContext = ctx.obj
@@ -556,7 +556,7 @@ def _build_forecast(c, db: str, months: int, disk_gb: int | None) -> dict:
     result = {
         "database": db,
         "forecast_months": months,
-        "captured_at": datetime.now(timezone.utc).isoformat(),
+        "captured_at": datetime.now(UTC).isoformat(),
         "current": cur,
         "growth_estimate": growth,
         "top_growing_tables": top_growing,

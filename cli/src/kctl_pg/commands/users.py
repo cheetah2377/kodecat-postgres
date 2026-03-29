@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import secrets
 import string
-from typing import Annotated, Optional
+from typing import Annotated
 
 import typer
 
@@ -73,7 +73,7 @@ def list_(ctx: typer.Context) -> None:
 def create(
     ctx: typer.Context,
     name: Annotated[str, typer.Argument(help="Role name")],
-    password: Annotated[Optional[str], typer.Option("--password", help="Password (auto-generated if omitted)")] = None,
+    password: Annotated[str | None, typer.Option("--password", help="Password (auto-generated if omitted)")] = None,
     login: Annotated[bool, typer.Option("--login/--no-login", help="Allow login")] = True,
     createdb: Annotated[bool, typer.Option("--createdb", help="Allow creating databases")] = False,
     superuser: Annotated[bool, typer.Option("--superuser", help="Superuser role")] = False,
@@ -147,7 +147,7 @@ def password(
     ctx: typer.Context,
     name: Annotated[str, typer.Argument(help="Role name")],
     new_password: Annotated[
-        Optional[str], typer.Option("--password", help="New password (auto-generated if omitted)")
+        str | None, typer.Option("--password", help="New password (auto-generated if omitted)")
     ] = None,
 ) -> None:
     """Set or reset a role's password."""
@@ -435,7 +435,7 @@ def default_privileges(
         str, typer.Option("--privileges", "-p", help="Comma-separated: select,insert,update,delete,all")
     ] = "select",
     database: Annotated[str, typer.Option("--db", "-d", help="Target database")] = "postgres",
-    schema: Annotated[Optional[str], typer.Option("--schema", "-s", help="Limit to a specific schema")] = None,
+    schema: Annotated[str | None, typer.Option("--schema", "-s", help="Limit to a specific schema")] = None,
 ) -> None:
     """Set default privileges for tables created by a role."""
     actx: AppContext = ctx.obj

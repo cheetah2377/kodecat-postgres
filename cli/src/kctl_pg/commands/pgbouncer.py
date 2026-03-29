@@ -6,9 +6,8 @@ We connect through the same SSH tunnel but target port 6432 instead of 5432.
 
 from __future__ import annotations
 
-import json
 from pathlib import Path
-from typing import Annotated, Any, Optional
+from typing import Annotated, Any
 
 import typer
 from sshtunnel import SSHTunnelForwarder
@@ -444,7 +443,7 @@ def reload(
 @app.command()
 def pause(
     ctx: typer.Context,
-    database: Annotated[Optional[str], typer.Option("--db", "-d", help="Database to pause (all if omitted)")] = None,
+    database: Annotated[str | None, typer.Option("--db", "-d", help="Database to pause (all if omitted)")] = None,
     force: Annotated[bool, typer.Option("--force", help="Skip confirmation")] = False,
 ) -> None:
     """Pause PgBouncer database (or all databases)."""
@@ -469,7 +468,7 @@ def pause(
 @app.command()
 def resume(
     ctx: typer.Context,
-    database: Annotated[Optional[str], typer.Option("--db", "-d", help="Database to resume (all if omitted)")] = None,
+    database: Annotated[str | None, typer.Option("--db", "-d", help="Database to resume (all if omitted)")] = None,
 ) -> None:
     """Resume PgBouncer database (or all databases)."""
     actx: AppContext = ctx.obj

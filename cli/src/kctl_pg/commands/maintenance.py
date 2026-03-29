@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Annotated, Optional
+from typing import Annotated
 
 import typer
 
@@ -20,7 +20,7 @@ def _quote_ident(name: str) -> str:
 def vacuum(
     ctx: typer.Context,
     database: Annotated[str, typer.Argument(help="Target database")],
-    table: Annotated[Optional[str], typer.Option("--table", "-t", help="Specific table to vacuum")] = None,
+    table: Annotated[str | None, typer.Option("--table", "-t", help="Specific table to vacuum")] = None,
     full: Annotated[bool, typer.Option("--full", help="Run VACUUM FULL (rewrites table, locks exclusively)")] = False,
     analyze: Annotated[bool, typer.Option("--analyze", help="Update planner statistics after vacuum")] = False,
     verbose: Annotated[bool, typer.Option("--verbose", help="Print detailed vacuum activity")] = False,
@@ -56,7 +56,7 @@ def vacuum(
 def analyze_cmd(
     ctx: typer.Context,
     database: Annotated[str, typer.Argument(help="Target database")],
-    table: Annotated[Optional[str], typer.Option("--table", "-t", help="Specific table to analyze")] = None,
+    table: Annotated[str | None, typer.Option("--table", "-t", help="Specific table to analyze")] = None,
     verbose: Annotated[bool, typer.Option("--verbose", help="Print detailed analyze activity")] = False,
 ) -> None:
     """Update planner statistics (ANALYZE) on a database or table."""
@@ -81,8 +81,8 @@ def analyze_cmd(
 def reindex(
     ctx: typer.Context,
     database: Annotated[str, typer.Argument(help="Target database")],
-    table: Annotated[Optional[str], typer.Option("--table", "-t", help="Reindex a specific table")] = None,
-    index: Annotated[Optional[str], typer.Option("--index", "-i", help="Reindex a specific index")] = None,
+    table: Annotated[str | None, typer.Option("--table", "-t", help="Reindex a specific table")] = None,
+    index: Annotated[str | None, typer.Option("--index", "-i", help="Reindex a specific index")] = None,
     system: Annotated[bool, typer.Option("--system", help="Reindex system catalogs")] = False,
 ) -> None:
     """Rebuild indexes on a database, table, or specific index."""
@@ -206,7 +206,7 @@ def _format_ts(ts: object) -> str:
 def vacuum_freeze(
     ctx: typer.Context,
     database: Annotated[str, typer.Argument(help="Target database")],
-    table: Annotated[Optional[str], typer.Option("--table", "-t", help="Specific table to vacuum freeze")] = None,
+    table: Annotated[str | None, typer.Option("--table", "-t", help="Specific table to vacuum freeze")] = None,
 ) -> None:
     """Run VACUUM FREEZE to aggressively freeze old row versions."""
     actx: AppContext = ctx.obj
@@ -276,7 +276,7 @@ def checkpoint(
 @app.command("frozen-xid")
 def frozen_xid(
     ctx: typer.Context,
-    database: Annotated[Optional[str], typer.Option("--db", "-d", help="Target database for table-level info")] = None,
+    database: Annotated[str | None, typer.Option("--db", "-d", help="Target database for table-level info")] = None,
     top: Annotated[int, typer.Option("--top", "-n", help="Number of tables to show")] = 20,
 ) -> None:
     """Show transaction ID freeze status (XID age) per database and per table."""

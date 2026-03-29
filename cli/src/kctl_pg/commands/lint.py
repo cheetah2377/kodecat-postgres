@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Annotated, Optional
+from typing import Annotated
 
 import typer
 
@@ -43,7 +43,7 @@ def _severity_style(sev: str) -> str:
 @app.command()
 def schema(
     ctx: typer.Context,
-    database: Annotated[Optional[str], typer.Option("--db", "-d", help="Target database")] = None,
+    database: Annotated[str | None, typer.Option("--db", "-d", help="Target database")] = None,
 ) -> None:
     """Check naming conventions, missing PKs, column types, and NOT NULL gaps."""
     actx: AppContext = ctx.obj
@@ -217,7 +217,7 @@ def _check_schema(c) -> list[dict]:  # noqa: C901
 @app.command()
 def indexes(
     ctx: typer.Context,
-    database: Annotated[Optional[str], typer.Option("--db", "-d", help="Target database")] = None,
+    database: Annotated[str | None, typer.Option("--db", "-d", help="Target database")] = None,
     min_scans: Annotated[int, typer.Option("--min-scans", help="Unused threshold")] = 50,
 ) -> None:
     """Detect unused, duplicate, bloated, and missing FK indexes."""
@@ -381,7 +381,7 @@ def _check_indexes(c, min_scans: int) -> list[dict]:
 @app.command()
 def permissions(
     ctx: typer.Context,
-    database: Annotated[Optional[str], typer.Option("--db", "-d", help="Target database")] = None,
+    database: Annotated[str | None, typer.Option("--db", "-d", help="Target database")] = None,
 ) -> None:
     """Find excessive privileges, public schema grants, superuser misuse, missing RLS."""
     actx: AppContext = ctx.obj
@@ -511,7 +511,7 @@ def _check_permissions(c) -> list[dict]:
 @app.command("all")
 def all_checks(
     ctx: typer.Context,
-    database: Annotated[Optional[str], typer.Option("--db", "-d", help="Target database")] = None,
+    database: Annotated[str | None, typer.Option("--db", "-d", help="Target database")] = None,
     strict: Annotated[bool, typer.Option("--strict", help="Exit code 1 if any errors or warnings")] = False,
     min_scans: Annotated[int, typer.Option("--min-scans", help="Unused index threshold")] = 50,
 ) -> None:

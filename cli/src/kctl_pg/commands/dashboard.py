@@ -76,14 +76,13 @@ def dashboard(ctx: typer.Context) -> None:
 
     # Server info
     out.text(f"  Version: [bold]{version}[/bold]   Uptime: {uptime_str}   Databases: {len(dbs)}   Roles: {role_count}")
-    out.text(f"  Total size: [bold]{total_size_pretty}[/bold]   Connections: {conn_stats['total']}/{conn_stats['max_conns']} (active: {conn_stats['active']}, idle: {conn_stats['idle']})")
+    out.text(
+        f"  Total size: [bold]{total_size_pretty}[/bold]   Connections: {conn_stats['total']}/{conn_stats['max_conns']} (active: {conn_stats['active']}, idle: {conn_stats['idle']})"
+    )
     out.text("")
 
     # Database table
-    db_rows = [
-        [d["name"], d["size"], str(d["conns"])]
-        for d in dbs
-    ]
+    db_rows = [[d["name"], d["size"], str(d["conns"])] for d in dbs]
     out.table(
         "Databases",
         [("Name", "cyan"), ("Size", "green"), ("Conns", "")],

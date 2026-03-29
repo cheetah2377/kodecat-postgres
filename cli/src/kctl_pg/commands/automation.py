@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
-from typing import Annotated, Optional
+from datetime import UTC, datetime
+from typing import Annotated
 
 import typer
 
@@ -20,7 +20,7 @@ app = typer.Typer(help="Automation: maintenance plans, alerts, reports, baseline
 @app.command("plan")
 def maintenance_plan(
     ctx: typer.Context,
-    database: Annotated[Optional[str], typer.Option("--db", "-d", help="Target database")] = None,
+    database: Annotated[str | None, typer.Option("--db", "-d", help="Target database")] = None,
 ) -> None:
     """Generate recommended vacuum/analyze/reindex schedule based on table stats."""
     actx: AppContext = ctx.obj
@@ -318,7 +318,7 @@ def alert_rules(ctx: typer.Context) -> None:
 @app.command()
 def report(
     ctx: typer.Context,
-    database: Annotated[Optional[str], typer.Option("--db", "-d", help="Target database")] = None,
+    database: Annotated[str | None, typer.Option("--db", "-d", help="Target database")] = None,
     period: Annotated[str, typer.Option("--period", help="Report period: daily, weekly, monthly")] = "weekly",
 ) -> None:
     """Generate a health report: sizes, slow queries, connections, maintenance."""
@@ -472,7 +472,7 @@ def _build_report(c, db: str, period: str) -> dict:
     return {
         "database": db,
         "period": period,
-        "generated_at": datetime.now(timezone.utc).isoformat(),
+        "generated_at": datetime.now(UTC).isoformat(),
         "overview": overview,
         "connections": conns,
         "top_tables": top_tables,
@@ -489,7 +489,7 @@ def _build_report(c, db: str, period: str) -> dict:
 @app.command()
 def baseline(
     ctx: typer.Context,
-    database: Annotated[Optional[str], typer.Option("--db", "-d", help="Target database")] = None,
+    database: Annotated[str | None, typer.Option("--db", "-d", help="Target database")] = None,
 ) -> None:
     """Capture current performance baseline for future comparison."""
     actx: AppContext = ctx.obj
@@ -629,7 +629,7 @@ def _capture_baseline(c, db: str) -> dict:
 
     return {
         "database": db,
-        "captured_at": datetime.now(timezone.utc).isoformat(),
+        "captured_at": datetime.now(UTC).isoformat(),
         "pg_version": version,
         "performance": perf,
         "sizes": sizes,

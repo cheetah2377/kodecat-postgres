@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Annotated, Optional
+from typing import Annotated
 
 import typer
 
@@ -14,7 +14,7 @@ app = typer.Typer(help="PostgreSQL statistics views (tables, indexes, WAL, I/O).
 @app.command()
 def tables(
     ctx: typer.Context,
-    database: Annotated[Optional[str], typer.Option("--db", "-d", help="Database name (default: current)")] = None,
+    database: Annotated[str | None, typer.Option("--db", "-d", help="Database name (default: current)")] = None,
 ) -> None:
     """Show table statistics from pg_stat_user_tables."""
     actx: AppContext = ctx.obj
@@ -85,7 +85,7 @@ def tables(
 @app.command()
 def indexes(
     ctx: typer.Context,
-    database: Annotated[Optional[str], typer.Option("--db", "-d", help="Database name (default: current)")] = None,
+    database: Annotated[str | None, typer.Option("--db", "-d", help="Database name (default: current)")] = None,
 ) -> None:
     """Show index statistics from pg_stat_user_indexes."""
     actx: AppContext = ctx.obj
@@ -403,7 +403,7 @@ def io(ctx: typer.Context) -> None:
 @app.command()
 def database(
     ctx: typer.Context,
-    name: Annotated[Optional[str], typer.Option("--name", "-n", help="Specific database name")] = None,
+    name: Annotated[str | None, typer.Option("--name", "-n", help="Specific database name")] = None,
 ) -> None:
     """Show database-level statistics from pg_stat_database."""
     actx: AppContext = ctx.obj

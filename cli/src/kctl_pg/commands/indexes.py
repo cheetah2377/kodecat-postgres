@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Annotated, Optional
+from typing import Annotated
 
 import typer
 
@@ -19,8 +19,8 @@ def _quote_ident(name: str) -> str:
 @app.command("list")
 def list_indexes(
     ctx: typer.Context,
-    database: Annotated[Optional[str], typer.Option("--db", "-d", help="Target database")] = None,
-    table: Annotated[Optional[str], typer.Option("--table", "-t", help="Filter by table name")] = None,
+    database: Annotated[str | None, typer.Option("--db", "-d", help="Target database")] = None,
+    table: Annotated[str | None, typer.Option("--table", "-t", help="Filter by table name")] = None,
 ) -> None:
     """List indexes with size, type, uniqueness, and partial predicate."""
     actx: AppContext = ctx.obj
@@ -105,7 +105,7 @@ def list_indexes(
 @app.command()
 def bloat(
     ctx: typer.Context,
-    database: Annotated[Optional[str], typer.Option("--db", "-d", help="Target database")] = None,
+    database: Annotated[str | None, typer.Option("--db", "-d", help="Target database")] = None,
     top: Annotated[int, typer.Option("--top", "-n", help="Number of indexes to show")] = 20,
 ) -> None:
     """Estimate index bloat using actual vs expected size ratios."""
@@ -201,7 +201,7 @@ def bloat(
 @app.command()
 def duplicate(
     ctx: typer.Context,
-    database: Annotated[Optional[str], typer.Option("--db", "-d", help="Target database")] = None,
+    database: Annotated[str | None, typer.Option("--db", "-d", help="Target database")] = None,
 ) -> None:
     """Find duplicate or overlapping indexes (same table, same leading columns)."""
     actx: AppContext = ctx.obj
@@ -302,7 +302,7 @@ def duplicate(
 @app.command()
 def invalid(
     ctx: typer.Context,
-    database: Annotated[Optional[str], typer.Option("--db", "-d", help="Target database")] = None,
+    database: Annotated[str | None, typer.Option("--db", "-d", help="Target database")] = None,
 ) -> None:
     """Find invalid indexes (e.g., from failed REINDEX CONCURRENTLY)."""
     actx: AppContext = ctx.obj
@@ -367,7 +367,7 @@ def invalid(
 @app.command()
 def missing(
     ctx: typer.Context,
-    database: Annotated[Optional[str], typer.Option("--db", "-d", help="Target database")] = None,
+    database: Annotated[str | None, typer.Option("--db", "-d", help="Target database")] = None,
     min_size: Annotated[str, typer.Option("--min-size", help="Minimum table size (e.g. '10 MB')")] = "1 MB",
 ) -> None:
     """Find tables with high sequential scan counts suggesting missing indexes."""
@@ -447,8 +447,8 @@ def create_concurrently(
     ctx: typer.Context,
     table: Annotated[str, typer.Argument(help="Table to create index on")],
     columns: Annotated[str, typer.Argument(help="Comma-separated column names")],
-    database: Annotated[Optional[str], typer.Option("--db", "-d", help="Target database")] = None,
-    name: Annotated[Optional[str], typer.Option("--name", "-n", help="Custom index name")] = None,
+    database: Annotated[str | None, typer.Option("--db", "-d", help="Target database")] = None,
+    name: Annotated[str | None, typer.Option("--name", "-n", help="Custom index name")] = None,
     unique: Annotated[bool, typer.Option("--unique", help="Create a UNIQUE index")] = False,
     schema: Annotated[str, typer.Option("--schema", "-s", help="Table schema")] = "public",
 ) -> None:
@@ -490,7 +490,7 @@ def create_concurrently(
 def reindex_concurrently(
     ctx: typer.Context,
     target: Annotated[str, typer.Argument(help="Index name or table name (with --table)")],
-    database: Annotated[Optional[str], typer.Option("--db", "-d", help="Target database")] = None,
+    database: Annotated[str | None, typer.Option("--db", "-d", help="Target database")] = None,
     is_table: Annotated[bool, typer.Option("--table", "-t", help="Reindex all indexes on a table")] = False,
 ) -> None:
     """Reindex an index or table concurrently (non-blocking)."""

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Annotated, Optional
+from typing import Annotated
 
 import typer
 
@@ -22,7 +22,7 @@ def _format_ts(ts: object) -> str:
 @app.command()
 def overview(
     ctx: typer.Context,
-    database: Annotated[Optional[str], typer.Option("--db", "-d", help="Filter by database")] = None,
+    database: Annotated[str | None, typer.Option("--db", "-d", help="Filter by database")] = None,
 ) -> None:
     """Show performance overview: cache hits, transactions, connections, DB sizes."""
     actx: AppContext = ctx.obj
@@ -145,7 +145,7 @@ def overview(
 @app.command("slow-queries")
 def slow_queries(
     ctx: typer.Context,
-    database: Annotated[Optional[str], typer.Option("--db", "-d", help="Filter by database")] = None,
+    database: Annotated[str | None, typer.Option("--db", "-d", help="Filter by database")] = None,
     min_duration: Annotated[float, typer.Option("--min-duration", help="Minimum mean duration in ms")] = 0,
     limit: Annotated[int, typer.Option("--limit", "-n", help="Number of queries to show")] = 20,
 ) -> None:
@@ -233,7 +233,7 @@ def slow_queries(
 @app.command()
 def cache(
     ctx: typer.Context,
-    database: Annotated[Optional[str], typer.Option("--db", "-d", help="Filter by database")] = None,
+    database: Annotated[str | None, typer.Option("--db", "-d", help="Filter by database")] = None,
 ) -> None:
     """Show buffer cache hit ratio per database."""
     actx: AppContext = ctx.obj
@@ -290,7 +290,7 @@ def cache(
 @app.command()
 def settings(
     ctx: typer.Context,
-    filter: Annotated[Optional[str], typer.Option("--filter", "-f", help="Filter settings by name pattern")] = None,
+    filter: Annotated[str | None, typer.Option("--filter", "-f", help="Filter settings by name pattern")] = None,
 ) -> None:
     """Show PostgreSQL configuration parameters."""
     actx: AppContext = ctx.obj
@@ -422,7 +422,7 @@ def explain(
 @app.command("temp-files")
 def temp_files(
     ctx: typer.Context,
-    database: Annotated[Optional[str], typer.Option("--db", "-d", help="Filter by database")] = None,
+    database: Annotated[str | None, typer.Option("--db", "-d", help="Filter by database")] = None,
 ) -> None:
     """Show temporary file usage per database."""
     actx: AppContext = ctx.obj

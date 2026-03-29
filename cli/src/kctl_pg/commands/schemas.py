@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Annotated, Optional
+from typing import Annotated
 
 import typer
 
@@ -70,7 +70,7 @@ def create(
     ctx: typer.Context,
     name: Annotated[str, typer.Argument(help="Schema name")],
     database: Annotated[str, typer.Option("--db", "-d", help="Target database")] = "postgres",
-    owner: Annotated[Optional[str], typer.Option("--owner", "-O", help="Schema owner")] = None,
+    owner: Annotated[str | None, typer.Option("--owner", "-O", help="Schema owner")] = None,
 ) -> None:
     """Create a new schema."""
     actx: AppContext = ctx.obj

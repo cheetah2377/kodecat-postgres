@@ -1,37 +1,29 @@
-"""Typer global callback and shared context.
+"""Typer global callback and shared context for kctl-pg.
 
-# KCTL-COMMON: extractable
+Subclasses AppContextBase from kctl-common, adding PostgreSQL-specific
+properties (client, get_client, host/port/user/password overrides).
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass, field
 
+from kctl_common.callbacks import AppContextBase
+
 from kctl_pg.core.client import PostgresClient
 from kctl_pg.core.config import resolve_connection
-from kctl_pg.core.output import Output
 
 
 @dataclass
-class AppContext:
-    """Shared application context passed through Typer's ctx.obj."""
+class AppContext(AppContextBase):
+    """PostgreSQL-specific application context."""
 
-    json_mode: bool = False
-    quiet: bool = False
-    profile: str | None = None
     host_override: str | None = None
     port_override: int | None = None
     user_override: str | None = None
     password_override: str | None = None
     database: str = "postgres"
     _client: PostgresClient | None = field(default=None, repr=False)
-    _output: Output | None = field(default=None, repr=False)
-
-    @property
-    def output(self) -> Output:
-        if self._output is None:
-            self._output = Output(json_mode=self.json_mode, quiet=self.quiet)
-        return self._output
 
     @property
     def client(self) -> PostgresClient:
