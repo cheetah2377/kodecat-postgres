@@ -22,7 +22,12 @@ RUN apk add --no-cache rclone pgbackrest openssl && \
         clang llvm llvm-dev postgresql${PG_VERSION}-dev krb5-dev \
         zlib-dev lz4-dev && \
     apk add --no-cache lz4-libs && \
-    # Symlink clang to version expected by PostGIS base image
+    # PostGIS base image was built with LLVM 19 and hardcodes /usr/lib/llvm19/
+    # Alpine 3.22 ships LLVM 20. Symlink so pgxs finds the right tools.
+    LLVM_CURRENT=$(ls -d /usr/lib/llvm* 2>/dev/null | head -1) && \
+    if [ -n "$LLVM_CURRENT" ] && [ ! -d /usr/lib/llvm19 ]; then \
+        ln -s "$LLVM_CURRENT" /usr/lib/llvm19; \
+    fi && \
     if [ ! -f /usr/bin/clang-19 ] && [ -f /usr/bin/clang ]; then \
         ln -s /usr/bin/clang /usr/bin/clang-19; \
     fi && \
