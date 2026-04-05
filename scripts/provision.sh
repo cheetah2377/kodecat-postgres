@@ -46,7 +46,7 @@ pg_sql() {
 # ---------------------------------------------------------------------------
 # Standard extensions to install in every service database
 # ---------------------------------------------------------------------------
-EXTENSIONS="pg_stat_statements pg_buffercache pgaudit pgroonga pg_trgm unaccent fuzzystrmatch btree_gin btree_gist uuid-ossp pgcrypto citext"
+EXTENSIONS="pg_stat_statements pg_buffercache pgaudit pg_trgm unaccent fuzzystrmatch btree_gin btree_gist uuid-ossp pgcrypto citext"
 
 # ---------------------------------------------------------------------------
 # Wait for PostgreSQL to be ready
