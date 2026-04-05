@@ -22,6 +22,10 @@ RUN apk add --no-cache rclone pgbackrest openssl && \
         clang llvm llvm-dev postgresql${PG_VERSION}-dev krb5-dev \
         zlib-dev lz4-dev && \
     apk add --no-cache lz4-libs && \
+    # Symlink clang to version expected by PostGIS base image
+    if [ ! -f /usr/bin/clang-19 ] && [ -f /usr/bin/clang ]; then \
+        ln -s /usr/bin/clang /usr/bin/clang-19; \
+    fi && \
     # --- pgAudit ---
     git clone --branch ${PGAUDIT_VERSION} --depth 1 https://github.com/pgaudit/pgaudit.git /tmp/pgaudit && \
     cd /tmp/pgaudit && \
