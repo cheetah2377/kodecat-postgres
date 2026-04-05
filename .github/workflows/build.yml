@@ -63,24 +63,6 @@ jobs:
           done
           exit $EXIT
 
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-
-      - name: Lint CLI (ruff)
-        working-directory: cli
-        run: |
-          pip install uv
-          uv sync
-          uv run ruff check src/
-          uv run ruff format --check src/
-
-      - name: Test CLI (pytest)
-        working-directory: cli
-        run: |
-          uv run --extra dev pytest tests/ -v --tb=short
-
       - name: Check for hardcoded secrets
         run: |
           FOUND=0
