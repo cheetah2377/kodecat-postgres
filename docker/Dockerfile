@@ -19,7 +19,7 @@ COPY initdb/ /docker-entrypoint-initdb.d/
 RUN apk add --no-cache rclone pgbackrest openssl && \
     apk add --no-cache --virtual .build-deps \
         git make gcc g++ musl-dev cmake ninja \
-        clang llvm-dev postgresql${PG_VERSION}-dev krb5-dev \
+        clang llvm llvm-dev postgresql${PG_VERSION}-dev krb5-dev \
         zlib-dev lz4-dev && \
     apk add --no-cache lz4-libs && \
     # --- pgAudit ---
