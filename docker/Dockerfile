@@ -27,7 +27,7 @@ RUN apk add --no-cache rclone pgbackrest openssl && \
     cd /tmp/pgaudit && \
     make install USE_PGXS=1 PG_CONFIG=/usr/local/bin/pg_config && \
     # --- Groonga (search engine library for PGroonga) ---
-    git clone --branch v14.0.9 --depth 1 https://github.com/groonga/groonga.git /tmp/groonga && \
+    git clone --branch v16.0.1 --depth 1 https://github.com/groonga/groonga.git /tmp/groonga && \
     cd /tmp/groonga && \
     git submodule update --init --recursive && \
     cmake -S . -B build \
@@ -40,7 +40,7 @@ RUN apk add --no-cache rclone pgbackrest openssl && \
     cmake --build build && \
     cmake --install build && \
     # --- PGroonga (PostgreSQL full-text search via Groonga) ---
-    git clone --branch 3.2.3 --depth 1 --recurse-submodules https://github.com/pgroonga/pgroonga.git /tmp/pgroonga && \
+    git clone --branch 4.0.5 --depth 1 --recurse-submodules https://github.com/pgroonga/pgroonga.git /tmp/pgroonga && \
     cd /tmp/pgroonga && \
     make PG_CONFIG=/usr/local/bin/pg_config && \
     make install PG_CONFIG=/usr/local/bin/pg_config && \
