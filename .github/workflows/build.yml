@@ -137,6 +137,10 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      - name: Generate version tag
+        id: version
+        run: echo "tag=${{ vars.PG_VERSION || '16' }}-$(date -u +%Y%m%d)-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+
       - name: Extract metadata
         id: meta
         uses: docker/metadata-action@v5
@@ -145,6 +149,7 @@ jobs:
           tags: |
             type=raw,value=latest
             type=raw,value=${{ vars.PG_VERSION || '16' }}-latest
+            type=raw,value=${{ steps.version.outputs.tag }}
             type=sha,prefix=
 
       - name: Build and push
